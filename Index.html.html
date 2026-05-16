@@ -1,0 +1,3975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campaign Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --surface3: #22222f;
+    --border: rgba(255,255,255,0.07);
+    --border-hover: rgba(255,255,255,0.15);
+    --accent: #7c6aff;
+    --accent2: #ff6a8a;
+    --accent3: #6affb8;
+    --accent4: #ffb86a;
+    --accent5: #6ad4ff;
+    --text: #f0f0f8;
+    --text-muted: #7070a0;
+    --text-dim: #3a3a5a;
+    --br-col: #4a9eff;
+    --ph-col: #4affb0;
+    --ex-col: #c87cff;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,106,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,106,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glow {
+    position: fixed;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .glow-1 { background: rgba(124,106,255,0.08); top: -200px; right: -100px; }
+  .glow-2 { background: rgba(255,106,138,0.05); bottom: -200px; left: -100px; }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* HEADER */
+  header {
+    margin-bottom: 28px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+  .tagline {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    letter-spacing: 0.05em;
+  }
+  .saved-badge {
+    font-size: 11px;
+    color: var(--accent3);
+    background: rgba(106,255,184,0.08);
+    border: 1px solid rgba(106,255,184,0.2);
+    border-radius: 20px;
+    padding: 4px 12px;
+    opacity: 0;
+    transition: opacity 0.4s;
+    margin-top: 4px;
+    display: inline-block;
+  }
+  .saved-badge.show { opacity: 1; }
+
+  /* NEW NAV — 2-level button system */
+  .nav-wrap {
+    margin-bottom: 24px;
+  }
+  .nav-level1 {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .nav-btn-l1 {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 10px 18px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+  }
+  .nav-btn-l1:hover {
+    color: var(--text);
+    border-color: var(--border-hover);
+  }
+  .nav-btn-l1.active {
+    background: var(--surface2);
+    border-color: var(--accent);
+    color: var(--text);
+    box-shadow: 0 0 0 1px rgba(124,106,255,0.3), 0 4px 12px rgba(124,106,255,0.15);
+  }
+  .nav-btn-l1 .l1-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    transition: background 0.2s;
+  }
+  .nav-btn-l1[data-l1="sp"].active .l1-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .nav-btn-l1[data-l1="sb"].active .l1-dot { background: var(--accent4); box-shadow: 0 0 8px var(--accent4); }
+  .nav-btn-l1[data-l1="sd"].active .l1-dot { background: var(--accent5); box-shadow: 0 0 8px var(--accent5); }
+  .nav-btn-l1[data-l1="def"].active .l1-dot { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
+  .nav-btn-l1 .chev-down {
+    font-size: 9px;
+    color: var(--text-dim);
+    margin-left: 2px;
+    transition: transform 0.2s;
+  }
+  .nav-btn-l1.active .chev-down { transform: rotate(90deg); color: var(--accent); }
+
+  .nav-level2 {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px;
+    gap: 6px;
+    flex-wrap: wrap;
+    animation: rowIn 0.2s ease;
+  }
+  .nav-level2.show { display: flex; }
+  .nav-btn-l2 {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-btn-l2:hover {
+    color: var(--text);
+    background: var(--surface2);
+  }
+  .nav-btn-l2.active {
+    background: var(--surface2);
+    color: var(--text);
+    border-color: var(--border);
+  }
+  .nav-btn-l2.has-children {
+    position: relative;
+  }
+  .nav-btn-l2.has-children::after {
+    content: '›';
+    margin-left: 4px;
+    color: var(--text-dim);
+    font-size: 14px;
+  }
+  .nav-btn-l2.has-children.active::after {
+    color: var(--accent);
+    transform: rotate(90deg);
+    display: inline-block;
+  }
+
+  .nav-level3 {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    animation: rowIn 0.2s ease;
+  }
+  .nav-level3.show { display: flex; }
+  .nav-btn-l3 {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 7px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .nav-btn-l3:hover { color: var(--text); background: var(--surface2); }
+  .nav-btn-l3.active { background: var(--surface3); color: var(--accent); border-color: rgba(124,106,255,0.3); }
+
+  .nav-breadcrumb {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 12px;
+    letter-spacing: 0.05em;
+  }
+  .nav-breadcrumb .bc-sep { margin: 0 6px; color: var(--text-dim); }
+  .nav-breadcrumb .bc-active { color: var(--text-muted); }
+
+  /* keep old .tabs hidden if leftover */
+  .tabs { display: none; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: panelIn 0.25s ease; }
+  @keyframes panelIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:none} }
+
+  /* SECTION */
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    margin-bottom: 16px;
+    transition: border-color 0.2s;
+  }
+  .section:hover { border-color: var(--border-hover); }
+
+  .section-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* SETTINGS */
+  .settings-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .settings-row.cols-2 { grid-template-columns: repeat(2, 1fr); }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+  }
+  input[type=text] {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+  }
+  input[type=text]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,106,255,0.12);
+  }
+
+  /* ROW LAYOUTS - per tab */
+  .col-heads {
+    display: grid;
+    gap: 10px;
+    padding: 0 0 8px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 4px;
+  }
+  .col-heads span {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+  .sku-row {
+    display: grid;
+    gap: 10px;
+    align-items: start;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    animation: rowIn 0.25s ease;
+  }
+  .sku-row:last-child { border-bottom: none; }
+  @keyframes rowIn { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:none} }
+
+  /* manual: SKU | keywords | match | del */
+  .layout-manual .col-heads,
+  .layout-manual .sku-row {
+    grid-template-columns: 170px 1fr 190px 36px;
+  }
+  /* auto: SKU | del */
+  .layout-auto .col-heads,
+  .layout-auto .sku-row {
+    grid-template-columns: 1fr 36px;
+  }
+  /* sb: SKU | keywords | match | del (full-width brand strip below) */
+  .layout-sb .col-heads,
+  .layout-sb .sku-row {
+    grid-template-columns: 170px 1fr 190px 36px;
+  }
+  /* sd: SKU | targets (ASINs) | del */
+  .layout-sd .col-heads,
+  .layout-sd .sku-row {
+    grid-template-columns: 170px 1fr 36px;
+  }
+  /* def: SKU | targets | type-toggle | del */
+  /* def: SKU+strategy+bid | targets | type-toggle | del */
+  .layout-def .col-heads,
+  .layout-def .sku-row {
+    grid-template-columns: 170px 1fr 150px 36px;
+  }
+  .row-bid-override {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    width: 100%;
+    outline: none;
+    margin-top: 5px;
+    transition: all 0.15s;
+  }
+  .row-bid-override:focus { border-color: var(--accent); color: var(--text); }
+  .row-bid-override.overridden { color: var(--accent); border-color: rgba(124,106,255,0.4); }
+  .row-bid-override::placeholder { color: var(--text-dim); font-size: 10px; }
+
+  textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    outline: none;
+    resize: vertical;
+    min-height: 60px;
+    width: 100%;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    line-height: 1.6;
+  }
+  textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,106,255,0.12);
+  }
+  textarea::placeholder, input::placeholder { color: var(--text-dim); }
+
+  .match-group { display: flex; flex-direction: column; gap: 5px; }
+  .match-btn {
+    padding: 5px 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    transition: all 0.15s;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+  .match-btn::before { content:''; width:6px;height:6px;border-radius:50%;background:currentColor;opacity:0.4;flex-shrink:0; }
+  .match-btn:hover { border-color: var(--border-hover); color: var(--text); }
+  .match-btn.active-br { background:rgba(74,158,255,0.12);border-color:rgba(74,158,255,0.4);color:var(--br-col); }
+  .match-btn.active-br::before { opacity:1; }
+  .match-btn.active-ph { background:rgba(74,255,176,0.10);border-color:rgba(74,255,176,0.35);color:var(--ph-col); }
+  .match-btn.active-ph::before { opacity:1; }
+  .match-btn.active-ex { background:rgba(200,124,255,0.12);border-color:rgba(200,124,255,0.4);color:var(--ex-col); }
+  .match-btn.active-ex::before { opacity:1; }
+
+  /* defense type toggle */
+  .deftype-group { display: flex; flex-direction: column; gap: 5px; }
+  .deftype-btn {
+    padding: 5px 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .deftype-btn:hover { color: var(--text); border-color: var(--border-hover); }
+  .deftype-btn.active.def-kw {
+    background: rgba(255,106,138,0.12);
+    border-color: rgba(255,106,138,0.4);
+    color: var(--accent2);
+  }
+  .deftype-btn.active.def-pt {
+    background: rgba(106,212,255,0.12);
+    border-color: rgba(106,212,255,0.4);
+    color: var(--accent5);
+  }
+  .deftype-btn.active.def-ct {
+    background: rgba(255,184,106,0.12);
+    border-color: rgba(255,184,106,0.4);
+    color: var(--accent4);
+  }
+
+  /* SB brand strip (inline panel under row) */
+  .brand-strip {
+    grid-column: 1 / -1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    margin-top: 6px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .brand-strip .field-full { grid-column: 1 / -1; }
+  .brand-strip label {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .del-btn {
+    width: 32px; height: 32px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    transition: all 0.15s;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+  .del-btn:hover { background: rgba(255,100,100,0.1); border-color: rgba(255,100,100,0.4); color: #ff6464; }
+
+  .add-btn {
+    width: 100%;
+    margin-top: 14px;
+    padding: 9px;
+    background: transparent;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .add-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(124,106,255,0.05); }
+
+  .split-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: rgba(124,106,255,0.06);
+    border: 1px solid rgba(124,106,255,0.15);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .split-info span { color: var(--accent); font-weight: 500; }
+
+  /* PREVIEW */
+  .preview-section { display: none; }
+  .counters {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .counter-item { display: flex; flex-direction: column; }
+  .counter-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+  }
+  .counter-lbl { font-size: 11px; color: var(--text-muted); margin-top: 3px; letter-spacing: 0.05em; }
+
+  .preview-scroll { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead th {
+    background: var(--surface2);
+    padding: 8px 12px;
+    text-align: left;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-weight: 500;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody td {
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 220px;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surface2); }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    font-weight: 500;
+  }
+  .pill-entity { background: var(--surface3); color: var(--text-muted); }
+  .pill-br { background: rgba(74,158,255,0.12); color: var(--br-col); }
+  .pill-ph { background: rgba(74,255,176,0.10); color: var(--ph-col); }
+  .pill-ex { background: rgba(200,124,255,0.12); color: var(--ex-col); }
+  .pill-pt { background: rgba(106,212,255,0.12); color: var(--accent5); }
+  .pill-ct { background: rgba(255,184,106,0.12); color: var(--accent4); }
+
+  .preview-note { font-size: 10px; color: var(--text-dim); margin-top: 8px; letter-spacing: 0.03em; }
+
+  /* GENERATE BUTTON */
+  .gen-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 14px;
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius-lg);
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .gen-btn::before {
+    content:'';
+    position:absolute;
+    inset:0;
+    background:linear-gradient(135deg,rgba(255,255,255,0.1),transparent);
+    opacity:0;
+    transition:opacity 0.2s;
+  }
+  .gen-btn:hover { transform:translateY(-1px); box-shadow: 0 8px 24px rgba(124,106,255,0.4); }
+  .gen-btn:hover::before { opacity:1; }
+  .gen-btn:active { transform:translateY(0); }
+
+  /* tab-specific gen button colors */
+  .gen-btn.auto { background: linear-gradient(135deg, #4ec97e, #6affb8); color: #062014; }
+  .gen-btn.auto:hover { box-shadow: 0 8px 24px rgba(106,255,184,0.35); }
+  .gen-btn.sb { background: linear-gradient(135deg, #ff9a4e, #ffb86a); color: #2a1500; }
+  .gen-btn.sb:hover { box-shadow: 0 8px 24px rgba(255,184,106,0.35); }
+  .gen-btn.sd { background: linear-gradient(135deg, #4ea8d0, #6ad4ff); color: #001928; }
+  .gen-btn.sd:hover { box-shadow: 0 8px 24px rgba(106,212,255,0.35); }
+  .gen-btn.def { background: linear-gradient(135deg, #d04e7a, #ff6a8a); color: #2a0010; }
+  .gen-btn.def:hover { box-shadow: 0 8px 24px rgba(255,106,138,0.35); }
+
+  .status {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 10px;
+    min-height: 18px;
+    letter-spacing: 0.03em;
+  }
+  .status.ok { color: var(--accent3); }
+  .status.err { color: var(--accent2); }
+
+  footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 48px;
+    letter-spacing: 0.05em;
+  }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+
+  /* SELECT (bid strategy dropdowns) */
+  select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    padding-right: 32px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    width: 100%;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237070a0' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    transition: border-color 0.2s;
+  }
+  select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,106,255,0.12); }
+  select option { background: var(--surface2); color: var(--text); }
+
+  /* SETTINGS 4-col layout for budget/bid/date/strategy */
+  .settings-row.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 700px) {
+    .settings-row, .settings-row.cols-4 { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* CAMPAIGN NAME TEMPLATE */
+  .template-section {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-top: 14px;
+  }
+  .template-tokens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .token-chip {
+    font-size: 10px;
+    padding: 4px 9px;
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .token-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .token-chip code { color: inherit; background: none; padding: 0; font-size: 10px; font-family: 'DM Mono', monospace; }
+  .template-preview {
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    margin-top: 6px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .template-preview .pv-val { color: var(--accent); font-weight: 500; }
+  .template-preview .pv-arrow { color: var(--text-dim); margin-right: 6px; }
+
+  /* ADVANCED (placement adjustments) */
+  .advanced-toggle {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    padding: 10px 0 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.15s;
+    letter-spacing: 0.03em;
+    margin-top: 8px;
+  }
+  .advanced-toggle:hover { color: var(--accent); }
+  .advanced-toggle .chev {
+    display: inline-block;
+    transition: transform 0.2s;
+    font-size: 9px;
+  }
+  .advanced-toggle.open .chev { transform: rotate(90deg); }
+  .advanced-panel {
+    display: none;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-top: 6px;
+  }
+  .advanced-panel.open { display: block; animation: rowIn 0.25s ease; }
+
+  /* ROW-LEVEL STRATEGY (per SKU) */
+  .row-strategy-select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 24px 5px 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    cursor: pointer;
+    appearance: none;
+    width: 100%;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%237070a0' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 6px center;
+    margin-top: 5px;
+    transition: border-color 0.15s;
+  }
+  .row-strategy-select:focus { outline: none; border-color: var(--accent); }
+  .row-strategy-select.overridden { color: var(--accent); border-color: rgba(124,106,255,0.4); }
+
+  /* BULK IMPORT */
+  .bulk-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .bulk-btn {
+    padding: 8px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .bulk-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(124,106,255,0.05); }
+  .bulk-btn.danger:hover { border-color: var(--accent2); color: var(--accent2); background: rgba(255,106,138,0.05); }
+
+  /* COMPACT MODE - large-data summary */
+  .compact-summary {
+    background: linear-gradient(135deg, rgba(124,106,255,0.06), rgba(106,212,255,0.04));
+    border: 1px solid rgba(124,106,255,0.2);
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    margin-bottom: 12px;
+  }
+  .compact-summary h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .compact-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .compact-stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+  }
+  .compact-stat-lbl { font-size: 10px; color: var(--text-muted); margin-top: 4px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .compact-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .compact-browse {
+    max-height: 240px;
+    overflow-y: auto;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-top: 12px;
+    padding: 8px 12px;
+    font-size: 11px;
+    color: var(--text-muted);
+    display: none;
+  }
+  .compact-browse.show { display: block; animation: rowIn 0.25s ease; }
+  .browse-line { padding: 4px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 12px; }
+  .browse-line:last-child { border-bottom: none; }
+  .browse-line code { color: var(--accent); font-size: 11px; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5,5,10,0.7);
+    backdrop-filter: blur(6px);
+    z-index: 100;
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 20px;
+    overflow-y: auto;
+  }
+  .modal-overlay.show { display: flex; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    max-width: 700px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .modal h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  .modal-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 20px; letter-spacing: 0.03em; }
+  .modal-section { margin-bottom: 18px; }
+  .modal-section h4 {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .file-drop {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    text-align: center;
+    transition: all 0.2s;
+    cursor: pointer;
+    background: var(--surface2);
+  }
+  .file-drop:hover, .file-drop.drag { border-color: var(--accent); background: rgba(124,106,255,0.05); }
+  .file-drop input { display: none; }
+  .file-drop-text { font-size: 13px; color: var(--text); margin-bottom: 4px; }
+  .file-drop-sub { font-size: 11px; color: var(--text-muted); }
+  .file-name { color: var(--accent3); font-weight: 500; }
+
+  .or-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 0;
+    color: var(--text-dim);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+  .or-divider::before, .or-divider::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  .paste-area {
+    width: 100%;
+    min-height: 140px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    resize: vertical;
+    outline: none;
+    line-height: 1.6;
+  }
+  .paste-area:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,106,255,0.12); }
+
+  .match-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .match-pill {
+    padding: 8px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .match-pill::before { content:''; width:6px;height:6px;border-radius:50%;background:currentColor;opacity:0.4; }
+  .match-pill.on-br { background:rgba(74,158,255,0.12);border-color:rgba(74,158,255,0.4);color:var(--br-col); }
+  .match-pill.on-ph { background:rgba(74,255,176,0.10);border-color:rgba(74,255,176,0.35);color:var(--ph-col); }
+  .match-pill.on-ex { background:rgba(200,124,255,0.12);border-color:rgba(200,124,255,0.4);color:var(--ex-col); }
+  .match-pill.on-br::before, .match-pill.on-ph::before, .match-pill.on-ex::before { opacity:1; }
+
+  .warning-box {
+    background: rgba(255,184,106,0.06);
+    border: 1px solid rgba(255,184,106,0.25);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-top: 12px;
+    font-size: 12px;
+  }
+  .warning-box .w-title {
+    color: var(--accent4);
+    font-weight: 600;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .warning-list {
+    max-height: 160px;
+    overflow-y: auto;
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.7;
+  }
+  .warning-list code { color: var(--accent4); }
+  .warning-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+  .preview-summary {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .ps-num { font-family:'Syne',sans-serif; font-size:22px; font-weight:800; color:var(--text); line-height:1; }
+  .ps-lbl { font-size:10px; color:var(--text-muted); margin-top:3px; letter-spacing:0.08em; text-transform:uppercase; }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .btn-secondary {
+    padding: 10px 18px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-secondary:hover { border-color: var(--border-hover); color: var(--text); }
+  .btn-primary {
+    padding: 10px 22px;
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius);
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(124,106,255,0.35); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .format-hint {
+    background: var(--surface2);
+    border-left: 2px solid var(--accent);
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+  .format-hint code { color: var(--accent); background: var(--surface3); padding: 1px 6px; border-radius: 4px; font-size: 11px; }
+
+  /* REQUIREMENTS PANEL in import modal */
+  .req-panel {
+    background: linear-gradient(135deg, rgba(124,106,255,0.04), rgba(106,212,255,0.03));
+    border: 1px solid rgba(124,106,255,0.2);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 18px;
+  }
+  .req-panel h5 {
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .req-panel h5 svg { color: var(--accent); flex-shrink: 0; }
+  .req-row { margin-bottom: 10px; font-size: 12px; }
+  .req-row:last-child { margin-bottom: 0; }
+  .req-label {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+  .req-value {
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .req-value code {
+    color: var(--accent);
+    background: var(--surface3);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+  }
+  .req-table {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow-x: auto;
+    margin-top: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+  }
+  .req-table-row {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+  }
+  .req-table-row:last-child { border-bottom: none; }
+  .req-table-row.head .req-cell {
+    color: var(--accent);
+    font-weight: 500;
+    background: var(--surface3);
+  }
+  .req-cell {
+    flex: 1;
+    padding: 6px 12px;
+    color: var(--text);
+    border-right: 1px solid var(--border);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .req-cell:last-child { border-right: none; }
+  .req-after {
+    background: rgba(255,184,106,0.06);
+    border: 1px solid rgba(255,184,106,0.25);
+    border-radius: 6px;
+    padding: 9px 12px;
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+  .req-after-title {
+    color: var(--accent4);
+    font-weight: 600;
+    margin-bottom: 4px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .req-after code { color: var(--accent4); background: rgba(255,184,106,0.08); padding: 1px 5px; border-radius: 3px; font-size: 11px; }
+  .req-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .req-download {
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 7px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .req-download:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="glow glow-1"></div>
+<div class="glow glow-2"></div>
+
+<div class="app">
+  <header>
+    <div>
+      <div class="logo">
+        <div class="logo-dot"></div>
+        Campaign Builder
+      </div>
+      <div class="tagline">Amazon Ads · Manual · Auto · SB · SD · Defensive · Auto-saved</div>
+      <div class="saved-badge" id="saved-badge">✓ saved</div>
+    </div>
+  </header>
+
+  <!-- HIERARCHICAL NAV -->
+  <div class="nav-wrap">
+    <!-- LEVEL 1: Product types -->
+    <div class="nav-level1">
+      <button class="nav-btn-l1 active" data-l1="sp" onclick="navL1('sp')">
+        <span class="l1-dot"></span>Sponsored Products
+        <span class="chev-down">▶</span>
+      </button>
+      <button class="nav-btn-l1" data-l1="sb" onclick="navL1('sb')">
+        <span class="l1-dot"></span>Sponsored Brands
+        <span class="chev-down">▶</span>
+      </button>
+      <button class="nav-btn-l1" data-l1="sd" onclick="navL1('sd')">
+        <span class="l1-dot"></span>Sponsored Display
+        <span class="chev-down">▶</span>
+      </button>
+      <button class="nav-btn-l1" data-l1="def" onclick="navL1('def')">
+        <span class="l1-dot"></span>Defensive
+      </button>
+    </div>
+
+    <!-- LEVEL 2: Targeting type (only for SP / SB / SD) -->
+    <div class="nav-level2 show" id="nav-l2-sp">
+      <button class="nav-btn-l2" data-tab="auto" onclick="navTab('auto')">Automatic targeting</button>
+      <button class="nav-btn-l2 has-children active" data-l2="sp-manual" onclick="navL2Group('sp-manual')">Manual targeting</button>
+    </div>
+    <div class="nav-level2" id="nav-l2-sb">
+      <button class="nav-btn-l2 active" data-tab="sb" onclick="navTab('sb')">Keyword targeting</button>
+      <button class="nav-btn-l2" data-tab="sb-pt" onclick="navTab('sb-pt')">Product targeting</button>
+    </div>
+    <div class="nav-level2" id="nav-l2-sd">
+      <button class="nav-btn-l2 active" data-tab="sd" onclick="navTab('sd')">Product targeting</button>
+    </div>
+
+    <!-- LEVEL 3: Only under SP → Manual -->
+    <div class="nav-level3 show" id="nav-l3-sp-manual">
+      <button class="nav-btn-l3 active" data-tab="manual" onclick="navTab('manual')">Keyword targeting</button>
+      <button class="nav-btn-l3" data-tab="sp-manual-pt" onclick="navTab('sp-manual-pt')">Product targeting</button>
+    </div>
+
+    <!-- Breadcrumb -->
+    <div class="nav-breadcrumb" id="nav-breadcrumb">
+      Sponsored Products <span class="bc-sep">/</span> Manual targeting <span class="bc-sep">/</span> <span class="bc-active">Keyword targeting</span>
+    </div>
+  </div>
+
+  <!-- ========== MANUAL TAB ========== -->
+  <div class="tab-panel active" id="panel-manual">
+    <div class="section">
+      <div class="section-label">Campaign settings</div>
+      <div class="settings-row cols-4">
+        <div class="field">
+          <label>Daily budget ($)</label>
+          <input type="text" id="m-budget" value="10" oninput="save();updatePreview('manual')">
+        </div>
+        <div class="field">
+          <label>Keyword bid ($)</label>
+          <input type="text" id="m-bid" value="0.80" oninput="save();updatePreview('manual')">
+        </div>
+        <div class="field">
+          <label>Start date</label>
+          <input type="text" id="m-startdate" value="20260508" oninput="save();updatePreview('manual')">
+        </div>
+        <div class="field">
+          <label>Bid strategy (default)</label>
+          <select id="m-strategy" onchange="save();updatePreview('manual')">
+            <option value="Fixed bid">Fixed bid</option>
+            <option value="Dynamic bids - down only">Dynamic — down only</option>
+            <option value="Dynamic bids - up and down">Dynamic — up &amp; down</option>
+          </select>
+        </div>
+      </div>
+      <div class="template-section">
+        <label style="font-size:11px;color:var(--text-muted);letter-spacing:0.05em;display:block;margin-bottom:8px">Campaign name template</label>
+        <div class="settings-row cols-2">
+          <div class="field">
+            <label>Prefix</label>
+            <input type="text" id="m-prefix" value="SP HR" oninput="save();updatePreview('manual');renderTemplatePreview('manual')">
+          </div>
+          <div class="field">
+            <label>Template</label>
+            <input type="text" id="m-template" value="{prefix} KW {match} {n} {sku}" oninput="save();updatePreview('manual');renderTemplatePreview('manual')">
+          </div>
+        </div>
+        <div class="template-tokens">
+          <span class="token-chip" onclick="insertToken('m-template','{prefix}')"><code>{prefix}</code></span>
+          <span class="token-chip" onclick="insertToken('m-template','{match}')"><code>{match}</code></span>
+          <span class="token-chip" onclick="insertToken('m-template','{sku}')"><code>{sku}</code></span>
+          <span class="token-chip" onclick="insertToken('m-template','{n}')"><code>{n}</code> (empty when not split)</span>
+        </div>
+        <div class="template-preview"><span class="pv-arrow">Preview →</span><span class="pv-val" id="m-template-pv">SP HR KW BR 1 KLI13039</span></div>
+      </div>
+      <button class="advanced-toggle" onclick="toggleAdvanced('manual', this)">
+        <span class="chev">▶</span> Placement bid adjustments (optional)
+      </button>
+      <div class="advanced-panel" id="m-advanced">
+        <div class="settings-row cols-2">
+          <div class="field">
+            <label>Top-of-search adjustment (%)</label>
+            <input type="text" id="m-pl-top" value="0" placeholder="0 = no adjustment" oninput="save()">
+          </div>
+          <div class="field">
+            <label>Product pages adjustment (%)</label>
+            <input type="text" id="m-pl-product" value="0" placeholder="0 = no adjustment" oninput="save()">
+          </div>
+        </div>
+        <div class="format-hint" style="margin-top:10px;margin-bottom:0">
+          E.g. <code>50</code> = +50% bid on top placement · Range: <code>0</code> to <code>900</code>
+        </div>
+      </div>
+    </div>
+
+    <div class="section layout-manual">
+      <div class="section-label">SKUs &amp; keywords</div>
+      <div class="bulk-bar">
+        <button class="bulk-btn" onclick="openImport('manual')">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/><polyline points="7 9 12 4 17 9"/><line x1="12" y1="4" x2="12" y2="16"/></svg>
+          Bulk import SKUs &amp; keywords
+        </button>
+        <button class="bulk-btn danger" onclick="clearTab('manual')">Clear all</button>
+      </div>
+      <div class="split-info">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+        More than 10 keywords → auto-split into numbered campaigns based on your template above
+      </div>
+      <div id="compact-manual" style="display:none"></div>
+      <div id="manual-edit-area">
+        <div class="col-heads">
+          <span>SKU</span><span>Keywords (one per line)</span><span>Match types</span><span></span>
+        </div>
+        <div id="rows-manual"></div>
+        <button class="add-btn" onclick="addManualRow()">+ Add SKU</button>
+      </div>
+    </div>
+
+    <div class="section preview-section" id="preview-manual">
+      <div class="section-label">Preview</div>
+      <div class="counters">
+        <div class="counter-item"><div class="counter-num" id="m-cnt-c">0</div><div class="counter-lbl">campaigns</div></div>
+        <div class="counter-item"><div class="counter-num" id="m-cnt-r">0</div><div class="counter-lbl">total rows</div></div>
+        <div class="counter-item"><div class="counter-num" id="m-cnt-k">0</div><div class="counter-lbl">keywords</div></div>
+      </div>
+      <div class="preview-scroll">
+        <table>
+          <thead><tr><th style="width:90px">Entity</th><th style="width:260px">Campaign name</th><th style="width:70px">Match</th><th>Keyword</th><th style="width:80px">SKU</th></tr></thead>
+          <tbody id="preview-body-manual"></tbody>
+        </table>
+      </div>
+      <div class="preview-note">Showing first 40 rows · download to see full file</div>
+    </div>
+
+    <button class="gen-btn" onclick="generate('manual')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Generate Manual Excel
+    </button>
+    <div class="status" id="status-manual"></div>
+  </div>
+
+  <!-- ========== AUTO TAB ========== -->
+  <div class="tab-panel" id="panel-auto">
+    <div class="section">
+      <div class="section-label">Campaign settings</div>
+      <div class="settings-row cols-4">
+        <div class="field">
+          <label>Daily budget ($)</label>
+          <input type="text" id="a-budget" value="10" oninput="save();updatePreview('auto')">
+        </div>
+        <div class="field">
+          <label>Default bid ($)</label>
+          <input type="text" id="a-bid" value="0.75" oninput="save();updatePreview('auto')">
+        </div>
+        <div class="field">
+          <label>Start date</label>
+          <input type="text" id="a-startdate" value="20260508" oninput="save();updatePreview('auto')">
+        </div>
+        <div class="field">
+          <label>Bid strategy (default)</label>
+          <select id="a-strategy" onchange="save();updatePreview('auto')">
+            <option value="Fixed bid">Fixed bid</option>
+            <option value="Dynamic bids - down only">Dynamic — down only</option>
+            <option value="Dynamic bids - up and down">Dynamic — up &amp; down</option>
+          </select>
+        </div>
+      </div>
+      <div class="template-section">
+        <label style="font-size:11px;color:var(--text-muted);letter-spacing:0.05em;display:block;margin-bottom:8px">Campaign name template</label>
+        <div class="settings-row cols-2">
+          <div class="field">
+            <label>Prefix</label>
+            <input type="text" id="a-prefix" value="SP AUTO" oninput="save();updatePreview('auto');renderTemplatePreview('auto')">
+          </div>
+          <div class="field">
+            <label>Template</label>
+            <input type="text" id="a-template" value="{prefix} {sku}" oninput="save();updatePreview('auto');renderTemplatePreview('auto')">
+          </div>
+        </div>
+        <div class="template-tokens">
+          <span class="token-chip" onclick="insertToken('a-template','{prefix}')"><code>{prefix}</code></span>
+          <span class="token-chip" onclick="insertToken('a-template','{sku}')"><code>{sku}</code></span>
+        </div>
+        <div class="template-preview"><span class="pv-arrow">Preview →</span><span class="pv-val" id="a-template-pv">SP AUTO KLI13039</span></div>
+      </div>
+      <button class="advanced-toggle" onclick="toggleAdvanced('auto', this)">
+        <span class="chev">▶</span> Placement bid adjustments (optional)
+      </button>
+      <div class="advanced-panel" id="a-advanced">
+        <div class="settings-row cols-2">
+          <div class="field">
+            <label>Top-of-search adjustment (%)</label>
+            <input type="text" id="a-pl-top" value="0" placeholder="0 = no adjustment" oninput="save()">
+          </div>
+          <div class="field">
+            <label>Product pages adjustment (%)</label>
+            <input type="text" id="a-pl-product" value="0" placeholder="0 = no adjustment" oninput="save()">
+          </div>
+        </div>
+        <div class="format-hint" style="margin-top:10px;margin-bottom:0">
+          E.g. <code>50</code> = +50% bid on top placement · Range: <code>0</code> to <code>900</code>
+        </div>
+      </div>
+    </div>
+
+    <div class="section layout-auto">
+      <div class="section-label">SKUs for auto-targeted campaigns</div>
+      <div class="bulk-bar">
+        <button class="bulk-btn" onclick="openImport('auto')">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/><polyline points="7 9 12 4 17 9"/><line x1="12" y1="4" x2="12" y2="16"/></svg>
+          Bulk import SKUs
+        </button>
+        <button class="bulk-btn danger" onclick="clearTab('auto')">Clear all</button>
+      </div>
+      <div class="split-info">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+        Amazon auto-targets these — no keywords needed. Naming follows your template above.
+      </div>
+      <div id="compact-auto" style="display:none"></div>
+      <div id="auto-edit-area">
+        <div class="col-heads"><span>SKU</span><span></span></div>
+        <div id="rows-auto"></div>
+        <button class="add-btn" onclick="addAutoRow()">+ Add SKU</button>
+      </div>
+    </div>
+
+    <div class="section preview-section" id="preview-auto">
+      <div class="section-label">Preview</div>
+      <div class="counters">
+        <div class="counter-item"><div class="counter-num" id="a-cnt-c">0</div><div class="counter-lbl">campaigns</div></div>
+        <div class="counter-item"><div class="counter-num" id="a-cnt-r">0</div><div class="counter-lbl">total rows</div></div>
+      </div>
+      <div class="preview-scroll">
+        <table>
+          <thead><tr><th style="width:90px">Entity</th><th>Campaign name</th><th style="width:120px">SKU</th></tr></thead>
+          <tbody id="preview-body-auto"></tbody>
+        </table>
+      </div>
+      <div class="preview-note">Showing first 40 rows · download to see full file</div>
+    </div>
+
+    <button class="gen-btn auto" onclick="generate('auto')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Generate Auto Excel
+    </button>
+    <div class="status" id="status-auto"></div>
+  </div>
+
+  <!-- ========== SB TAB ========== -->
+  <div class="tab-panel" id="panel-sb">
+    <div class="section">
+      <div class="section-label">Campaign settings · Sponsored Brands</div>
+      <div class="settings-row cols-4">
+        <div class="field">
+          <label>Daily budget ($)</label>
+          <input type="text" id="sb-budget" value="20" oninput="save();updatePreview('sb')">
+        </div>
+        <div class="field">
+          <label>Keyword bid ($)</label>
+          <input type="text" id="sb-bid" value="1.20" oninput="save();updatePreview('sb')">
+        </div>
+        <div class="field">
+          <label>Start date</label>
+          <input type="text" id="sb-startdate" value="20260508" oninput="save();updatePreview('sb')">
+        </div>
+        <div class="field">
+          <label>Bid optimization (default)</label>
+          <select id="sb-strategy" onchange="save();updatePreview('sb')">
+            <option value="auto">Automated (auto)</option>
+            <option value="manual">Manual</option>
+          </select>
+        </div>
+      </div>
+      <div class="template-section">
+        <label style="font-size:11px;color:var(--text-muted);letter-spacing:0.05em;display:block;margin-bottom:8px">Campaign name template</label>
+        <div class="settings-row cols-2">
+          <div class="field">
+            <label>Prefix</label>
+            <input type="text" id="sb-prefix" value="SP SB" oninput="save();updatePreview('sb');renderTemplatePreview('sb')">
+          </div>
+          <div class="field">
+            <label>Template</label>
+            <input type="text" id="sb-template" value="{prefix} KW {match} {n} {sku}" oninput="save();updatePreview('sb');renderTemplatePreview('sb')">
+          </div>
+        </div>
+        <div class="template-tokens">
+          <span class="token-chip" onclick="insertToken('sb-template','{prefix}')"><code>{prefix}</code></span>
+          <span class="token-chip" onclick="insertToken('sb-template','{match}')"><code>{match}</code></span>
+          <span class="token-chip" onclick="insertToken('sb-template','{sku}')"><code>{sku}</code></span>
+          <span class="token-chip" onclick="insertToken('sb-template','{n}')"><code>{n}</code> (empty when not split)</span>
+        </div>
+        <div class="template-preview"><span class="pv-arrow">Preview →</span><span class="pv-val" id="sb-template-pv">SP SB KW BR 1 KLI13039</span></div>
+      </div>
+    </div>
+
+    <div class="section layout-sb">
+      <div class="section-label">SB campaigns — keywords + brand info</div>
+      <div class="bulk-bar">
+        <button class="bulk-btn" onclick="openImport('sb')">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/><polyline points="7 9 12 4 17 9"/><line x1="12" y1="4" x2="12" y2="16"/></svg>
+          Bulk import SKUs &amp; keywords
+        </button>
+        <button class="bulk-btn danger" onclick="clearTab('sb')">Clear all</button>
+      </div>
+      <div class="split-info">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+        10 keywords per campaign · naming follows your template above · Brand fields required for upload
+      </div>
+      <div id="compact-sb" style="display:none"></div>
+      <div id="sb-edit-area">
+        <div class="col-heads">
+          <span>SKU</span><span>Keywords (one per line)</span><span>Match types</span><span></span>
+        </div>
+        <div id="rows-sb"></div>
+        <button class="add-btn" onclick="addSbRow()">+ Add SB campaign</button>
+      </div>
+    </div>
+
+    <div class="section preview-section" id="preview-sb">
+      <div class="section-label">Preview</div>
+      <div class="counters">
+        <div class="counter-item"><div class="counter-num" id="sb-cnt-c">0</div><div class="counter-lbl">campaigns</div></div>
+        <div class="counter-item"><div class="counter-num" id="sb-cnt-r">0</div><div class="counter-lbl">total rows</div></div>
+        <div class="counter-item"><div class="counter-num" id="sb-cnt-k">0</div><div class="counter-lbl">keywords</div></div>
+      </div>
+      <div class="preview-scroll">
+        <table>
+          <thead><tr><th style="width:90px">Entity</th><th style="width:260px">Campaign name</th><th style="width:70px">Match</th><th>Keyword / Headline</th><th style="width:80px">SKU</th></tr></thead>
+          <tbody id="preview-body-sb"></tbody>
+        </table>
+      </div>
+      <div class="preview-note">Showing first 40 rows · brand logo + landing page applied on upload to Amazon</div>
+    </div>
+
+    <button class="gen-btn sb" onclick="generate('sb')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Generate SB Excel
+    </button>
+    <div class="status" id="status-sb"></div>
+  </div>
+
+  <!-- ========== SD TAB ========== -->
+  <div class="tab-panel" id="panel-sd">
+    <div class="section">
+      <div class="section-label">Campaign settings · Sponsored Display</div>
+      <div class="settings-row cols-4">
+        <div class="field">
+          <label>Daily budget ($)</label>
+          <input type="text" id="sd-budget" value="15" oninput="save();updatePreview('sd')">
+        </div>
+        <div class="field">
+          <label>Target bid ($)</label>
+          <input type="text" id="sd-bid" value="0.90" oninput="save();updatePreview('sd')">
+        </div>
+        <div class="field">
+          <label>Start date</label>
+          <input type="text" id="sd-startdate" value="20260508" oninput="save();updatePreview('sd')">
+        </div>
+        <div class="field">
+          <label>Bid optimization (default)</label>
+          <select id="sd-strategy" onchange="save();updatePreview('sd')">
+            <option value="Optimize for conversions">Optimize for conversions</option>
+            <option value="Optimize for clicks">Optimize for clicks</option>
+            <option value="Optimize for viewable impressions">Optimize for impressions</option>
+          </select>
+        </div>
+      </div>
+      <div class="template-section">
+        <label style="font-size:11px;color:var(--text-muted);letter-spacing:0.05em;display:block;margin-bottom:8px">Campaign name template</label>
+        <div class="settings-row cols-2">
+          <div class="field">
+            <label>Prefix</label>
+            <input type="text" id="sd-prefix" value="SP SD" oninput="save();updatePreview('sd');renderTemplatePreview('sd')">
+          </div>
+          <div class="field">
+            <label>Template</label>
+            <input type="text" id="sd-template" value="{prefix} PT {n} {sku}" oninput="save();updatePreview('sd');renderTemplatePreview('sd')">
+          </div>
+        </div>
+        <div class="template-tokens">
+          <span class="token-chip" onclick="insertToken('sd-template','{prefix}')"><code>{prefix}</code></span>
+          <span class="token-chip" onclick="insertToken('sd-template','{sku}')"><code>{sku}</code></span>
+          <span class="token-chip" onclick="insertToken('sd-template','{n}')"><code>{n}</code> (empty when not split)</span>
+        </div>
+        <div class="template-preview"><span class="pv-arrow">Preview →</span><span class="pv-val" id="sd-template-pv">SP SD PT 1 KLI13039</span></div>
+      </div>
+    </div>
+
+    <div class="section layout-sd">
+      <div class="section-label">SD campaigns — product targeting (ASINs)</div>
+      <div class="bulk-bar">
+        <button class="bulk-btn" onclick="openImport('sd')">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/><polyline points="7 9 12 4 17 9"/><line x1="12" y1="4" x2="12" y2="16"/></svg>
+          Bulk import SKUs &amp; ASINs
+        </button>
+        <button class="bulk-btn danger" onclick="clearTab('sd')">Clear all</button>
+      </div>
+      <div class="split-info">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+        10 ASINs per campaign · naming follows your template above · paste competitor ASINs (one per line)
+      </div>
+      <div id="compact-sd" style="display:none"></div>
+      <div id="sd-edit-area">
+        <div class="col-heads">
+          <span>SKU</span><span>Target ASINs (one per line)</span><span></span>
+        </div>
+        <div id="rows-sd"></div>
+        <button class="add-btn" onclick="addSdRow()">+ Add SD campaign</button>
+      </div>
+    </div>
+
+    <div class="section preview-section" id="preview-sd">
+      <div class="section-label">Preview</div>
+      <div class="counters">
+        <div class="counter-item"><div class="counter-num" id="sd-cnt-c">0</div><div class="counter-lbl">campaigns</div></div>
+        <div class="counter-item"><div class="counter-num" id="sd-cnt-r">0</div><div class="counter-lbl">total rows</div></div>
+        <div class="counter-item"><div class="counter-num" id="sd-cnt-t">0</div><div class="counter-lbl">targets</div></div>
+      </div>
+      <div class="preview-scroll">
+        <table>
+          <thead><tr><th style="width:90px">Entity</th><th style="width:260px">Campaign name</th><th>Target ASIN</th><th style="width:80px">SKU</th></tr></thead>
+          <tbody id="preview-body-sd"></tbody>
+        </table>
+      </div>
+      <div class="preview-note">Showing first 40 rows · download to see full file</div>
+    </div>
+
+    <button class="gen-btn sd" onclick="generate('sd')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Generate SD Excel
+    </button>
+    <div class="status" id="status-sd"></div>
+  </div>
+
+  <!-- ========== SP MANUAL PT TAB (NEW) ========== -->
+  <div class="tab-panel" id="panel-sp-manual-pt">
+    <div class="section">
+      <div class="section-label">Campaign settings · Sponsored Products → Manual → Product targeting</div>
+      <div class="settings-row cols-4">
+        <div class="field">
+          <label>Daily budget ($)</label>
+          <input type="text" id="spmpt-budget" value="10" oninput="save();updatePreview('sp-manual-pt')">
+        </div>
+        <div class="field">
+          <label>Target bid ($)</label>
+          <input type="text" id="spmpt-bid" value="0.80" oninput="save();updatePreview('sp-manual-pt')">
+        </div>
+        <div class="field">
+          <label>Start date</label>
+          <input type="text" id="spmpt-startdate" value="20260508" oninput="save();updatePreview('sp-manual-pt')">
+        </div>
+        <div class="field">
+          <label>Bid strategy (default)</label>
+          <select id="spmpt-strategy" onchange="save();updatePreview('sp-manual-pt')">
+            <option value="Fixed bid">Fixed bid</option>
+            <option value="Dynamic bids - down only">Dynamic — down only</option>
+            <option value="Dynamic bids - up and down">Dynamic — up &amp; down</option>
+          </select>
+        </div>
+      </div>
+      <div class="template-section">
+        <label style="font-size:11px;color:var(--text-muted);letter-spacing:0.05em;display:block;margin-bottom:8px">Campaign name template</label>
+        <div class="settings-row cols-2">
+          <div class="field">
+            <label>Prefix</label>
+            <input type="text" id="spmpt-prefix" value="SP HR" oninput="save();updatePreview('sp-manual-pt');renderTemplatePreview('sp-manual-pt')">
+          </div>
+          <div class="field">
+            <label>Template</label>
+            <input type="text" id="spmpt-template" value="{prefix} PT {n} {sku}" oninput="save();updatePreview('sp-manual-pt');renderTemplatePreview('sp-manual-pt')">
+          </div>
+        </div>
+        <div class="template-tokens">
+          <span class="token-chip" onclick="insertToken('spmpt-template','{prefix}')"><code>{prefix}</code></span>
+          <span class="token-chip" onclick="insertToken('spmpt-template','{sku}')"><code>{sku}</code></span>
+          <span class="token-chip" onclick="insertToken('spmpt-template','{n}')"><code>{n}</code> (empty when not split)</span>
+        </div>
+        <div class="template-preview"><span class="pv-arrow">Preview →</span><span class="pv-val" id="spmpt-template-pv">SP HR PT 1 KLI13039</span></div>
+      </div>
+      <button class="advanced-toggle" onclick="toggleAdvanced('sp-manual-pt', this)">
+        <span class="chev">▶</span> Placement bid adjustments (optional)
+      </button>
+      <div class="advanced-panel" id="sp-manual-pt-advanced">
+        <div class="settings-row cols-2">
+          <div class="field">
+            <label>Top-of-search adjustment (%)</label>
+            <input type="text" id="spmpt-pl-top" value="0" placeholder="0 = no adjustment" oninput="save()">
+          </div>
+          <div class="field">
+            <label>Product pages adjustment (%)</label>
+            <input type="text" id="spmpt-pl-product" value="0" placeholder="0 = no adjustment" oninput="save()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section layout-sd">
+      <div class="section-label">SP Manual product-targeted campaigns</div>
+      <div class="bulk-bar">
+        <button class="bulk-btn" onclick="openImport('sp-manual-pt')">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/><polyline points="7 9 12 4 17 9"/><line x1="12" y1="4" x2="12" y2="16"/></svg>
+          Bulk import SKUs &amp; ASINs
+        </button>
+        <button class="bulk-btn danger" onclick="clearTab('sp-manual-pt')">Clear all</button>
+      </div>
+      <div class="split-info">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+        10 ASINs per campaign · target competitor or category ASINs · naming follows your template above
+      </div>
+      <div id="compact-sp-manual-pt" style="display:none"></div>
+      <div id="sp-manual-pt-edit-area">
+        <div class="col-heads">
+          <span>SKU</span><span>Target ASINs (one per line)</span><span></span>
+        </div>
+        <div id="rows-sp-manual-pt"></div>
+        <button class="add-btn" onclick="addSpManualPtRow()">+ Add SP Manual PT campaign</button>
+      </div>
+    </div>
+
+    <div class="section preview-section" id="preview-sp-manual-pt">
+      <div class="section-label">Preview</div>
+      <div class="counters">
+        <div class="counter-item"><div class="counter-num" id="spmpt-cnt-c">0</div><div class="counter-lbl">campaigns</div></div>
+        <div class="counter-item"><div class="counter-num" id="spmpt-cnt-r">0</div><div class="counter-lbl">total rows</div></div>
+        <div class="counter-item"><div class="counter-num" id="spmpt-cnt-t">0</div><div class="counter-lbl">targets</div></div>
+      </div>
+      <div class="preview-scroll">
+        <table>
+          <thead><tr><th style="width:90px">Entity</th><th style="width:260px">Campaign name</th><th>Target ASIN</th><th style="width:80px">SKU</th></tr></thead>
+          <tbody id="preview-body-sp-manual-pt"></tbody>
+        </table>
+      </div>
+      <div class="preview-note">Showing first 40 rows · download to see full file</div>
+    </div>
+
+    <button class="gen-btn" onclick="generate('sp-manual-pt')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Generate SP Manual PT Excel
+    </button>
+    <div class="status" id="status-sp-manual-pt"></div>
+  </div>
+
+  <!-- ========== SB PT TAB (NEW) ========== -->
+  <div class="tab-panel" id="panel-sb-pt">
+    <div class="section">
+      <div class="section-label">Campaign settings · Sponsored Brands → Product targeting</div>
+      <div class="settings-row cols-4">
+        <div class="field">
+          <label>Daily budget ($)</label>
+          <input type="text" id="sbpt-budget" value="20" oninput="save();updatePreview('sb-pt')">
+        </div>
+        <div class="field">
+          <label>Target bid ($)</label>
+          <input type="text" id="sbpt-bid" value="1.20" oninput="save();updatePreview('sb-pt')">
+        </div>
+        <div class="field">
+          <label>Start date</label>
+          <input type="text" id="sbpt-startdate" value="20260508" oninput="save();updatePreview('sb-pt')">
+        </div>
+        <div class="field">
+          <label>Bid optimization (default)</label>
+          <select id="sbpt-strategy" onchange="save();updatePreview('sb-pt')">
+            <option value="auto">Automated (auto)</option>
+            <option value="manual">Manual</option>
+          </select>
+        </div>
+      </div>
+      <div class="template-section">
+        <label style="font-size:11px;color:var(--text-muted);letter-spacing:0.05em;display:block;margin-bottom:8px">Campaign name template</label>
+        <div class="settings-row cols-2">
+          <div class="field">
+            <label>Prefix</label>
+            <input type="text" id="sbpt-prefix" value="SP SB" oninput="save();updatePreview('sb-pt');renderTemplatePreview('sb-pt')">
+          </div>
+          <div class="field">
+            <label>Template</label>
+            <input type="text" id="sbpt-template" value="{prefix} PT {n} {sku}" oninput="save();updatePreview('sb-pt');renderTemplatePreview('sb-pt')">
+          </div>
+        </div>
+        <div class="template-tokens">
+          <span class="token-chip" onclick="insertToken('sbpt-template','{prefix}')"><code>{prefix}</code></span>
+          <span class="token-chip" onclick="insertToken('sbpt-template','{sku}')"><code>{sku}</code></span>
+          <span class="token-chip" onclick="insertToken('sbpt-template','{n}')"><code>{n}</code> (empty when not split)</span>
+        </div>
+        <div class="template-preview"><span class="pv-arrow">Preview →</span><span class="pv-val" id="sbpt-template-pv">SP SB PT 1 KLI13039</span></div>
+      </div>
+    </div>
+
+    <div class="section layout-sb">
+      <div class="section-label">SB campaigns — product targeting + brand info</div>
+      <div class="bulk-bar">
+        <button class="bulk-btn" onclick="openImport('sb-pt')">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/><polyline points="7 9 12 4 17 9"/><line x1="12" y1="4" x2="12" y2="16"/></svg>
+          Bulk import SKUs &amp; ASINs
+        </button>
+        <button class="bulk-btn danger" onclick="clearTab('sb-pt')">Clear all</button>
+      </div>
+      <div class="split-info">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+        10 ASINs per campaign · naming follows your template above · Brand fields required for upload
+      </div>
+      <div id="compact-sb-pt" style="display:none"></div>
+      <div id="sb-pt-edit-area">
+        <div class="col-heads">
+          <span>SKU</span><span>Target ASINs (one per line)</span><span></span><span></span>
+        </div>
+        <div id="rows-sb-pt"></div>
+        <button class="add-btn" onclick="addSbPtRow()">+ Add SB PT campaign</button>
+      </div>
+    </div>
+
+    <div class="section preview-section" id="preview-sb-pt">
+      <div class="section-label">Preview</div>
+      <div class="counters">
+        <div class="counter-item"><div class="counter-num" id="sbpt-cnt-c">0</div><div class="counter-lbl">campaigns</div></div>
+        <div class="counter-item"><div class="counter-num" id="sbpt-cnt-r">0</div><div class="counter-lbl">total rows</div></div>
+        <div class="counter-item"><div class="counter-num" id="sbpt-cnt-t">0</div><div class="counter-lbl">targets</div></div>
+      </div>
+      <div class="preview-scroll">
+        <table>
+          <thead><tr><th style="width:90px">Entity</th><th style="width:260px">Campaign name</th><th>Target ASIN / Headline</th><th style="width:80px">SKU</th></tr></thead>
+          <tbody id="preview-body-sb-pt"></tbody>
+        </table>
+      </div>
+      <div class="preview-note">Showing first 40 rows · brand logo + landing page applied on upload</div>
+    </div>
+
+    <button class="gen-btn sb" onclick="generate('sb-pt')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Generate SB PT Excel
+    </button>
+    <div class="status" id="status-sb-pt"></div>
+  </div>
+
+  <!-- ========== DEFENSIVE TAB ========== -->
+  <div class="tab-panel" id="panel-def">
+    <div class="section">
+      <div class="section-label">Campaign settings · Defensive (brand protection)</div>
+      <div class="settings-row cols-4">
+        <div class="field">
+          <label>Daily budget ($)</label>
+          <input type="text" id="def-budget" value="10" oninput="save();updatePreview('def')">
+        </div>
+        <div class="field">
+          <label>Bid ($)</label>
+          <input type="text" id="def-bid" value="1.50" oninput="save();updatePreview('def')">
+        </div>
+        <div class="field">
+          <label>Start date</label>
+          <input type="text" id="def-startdate" value="20260508" oninput="save();updatePreview('def')">
+        </div>
+        <div class="field">
+          <label>Bid strategy (default)</label>
+          <select id="def-strategy" onchange="save();updatePreview('def')">
+            <option value="Fixed bid">Fixed bid</option>
+            <option value="Dynamic bids - down only">Dynamic — down only</option>
+            <option value="Dynamic bids - up and down">Dynamic — up &amp; down</option>
+          </select>
+        </div>
+      </div>
+      <div class="template-section">
+        <label style="font-size:11px;color:var(--text-muted);letter-spacing:0.05em;display:block;margin-bottom:8px">Campaign name template</label>
+        <div class="settings-row cols-2">
+          <div class="field">
+            <label>Prefix</label>
+            <input type="text" id="def-prefix" value="SP DEF" oninput="save();updatePreview('def');renderTemplatePreview('def')">
+          </div>
+          <div class="field">
+            <label>Template</label>
+            <input type="text" id="def-template" value="{prefix} {type} {n} {sku}" oninput="save();updatePreview('def');renderTemplatePreview('def')">
+          </div>
+        </div>
+        <div class="template-tokens">
+          <span class="token-chip" onclick="insertToken('def-template','{prefix}')"><code>{prefix}</code></span>
+          <span class="token-chip" onclick="insertToken('def-template','{type}')"><code>{type}</code> (KW or PT)</span>
+          <span class="token-chip" onclick="insertToken('def-template','{sku}')"><code>{sku}</code></span>
+          <span class="token-chip" onclick="insertToken('def-template','{n}')"><code>{n}</code> (empty when not split)</span>
+        </div>
+        <div class="template-preview"><span class="pv-arrow">Preview →</span><span class="pv-val" id="def-template-pv">SP DEF KW KLI13039</span></div>
+      </div>
+      <button class="advanced-toggle" onclick="toggleAdvanced('def', this)">
+        <span class="chev">▶</span> Placement bid adjustments (optional)
+      </button>
+      <div class="advanced-panel" id="def-advanced">
+        <div class="settings-row cols-2">
+          <div class="field">
+            <label>Top-of-search adjustment (%)</label>
+            <input type="text" id="def-pl-top" value="0" placeholder="0 = no adjustment" oninput="save()">
+          </div>
+          <div class="field">
+            <label>Product pages adjustment (%)</label>
+            <input type="text" id="def-pl-product" value="0" placeholder="0 = no adjustment" oninput="save()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section layout-def">
+      <div class="section-label">Defensive campaigns — protect your listings</div>
+      <div class="bulk-bar">
+        <button class="bulk-btn" onclick="openImport('def')">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/><polyline points="7 9 12 4 17 9"/><line x1="12" y1="4" x2="12" y2="16"/></svg>
+          Bulk import SKUs &amp; targets
+        </button>
+        <button class="bulk-btn danger" onclick="clearTab('def')">Clear all</button>
+      </div>
+      <div class="split-info">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+        Pick type per row · <span>KW</span> brand keywords · <span>PT</span> own ASINs · <span>CT</span> competitor ASINs · 10 per campaign · template above controls naming
+      </div>
+      <div id="compact-def" style="display:none"></div>
+      <div id="def-edit-area">
+        <div class="col-heads">
+          <span>SKU</span><span>Keywords or ASINs (one per line)</span><span>Defense type</span><span></span>
+        </div>
+        <div id="rows-def"></div>
+        <button class="add-btn" onclick="addDefRow()">+ Add defensive campaign</button>
+      </div>
+    </div>
+
+    <div class="section preview-section" id="preview-def">
+      <div class="section-label">Preview</div>
+      <div class="counters">
+        <div class="counter-item"><div class="counter-num" id="def-cnt-c">0</div><div class="counter-lbl">campaigns</div></div>
+        <div class="counter-item"><div class="counter-num" id="def-cnt-r">0</div><div class="counter-lbl">total rows</div></div>
+        <div class="counter-item"><div class="counter-num" id="def-cnt-t">0</div><div class="counter-lbl">targets</div></div>
+      </div>
+      <div class="preview-scroll">
+        <table>
+          <thead><tr><th style="width:90px">Entity</th><th style="width:260px">Campaign name</th><th style="width:70px">Type</th><th>Target</th><th style="width:80px">SKU</th></tr></thead>
+          <tbody id="preview-body-def"></tbody>
+        </table>
+      </div>
+      <div class="preview-note">Showing first 40 rows · download to see full file</div>
+    </div>
+
+    <button class="gen-btn def" onclick="generate('def')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Generate Defensive Excel
+    </button>
+    <div class="status" id="status-def"></div>
+  </div>
+
+  <footer>Campaigns auto-save in your browser · Data never leaves your device</footer>
+</div>
+
+<!-- ========== BULK IMPORT MODAL ========== -->
+<div class="modal-overlay" id="import-modal">
+  <div class="modal">
+    <h2 id="import-title">Bulk import</h2>
+    <div class="modal-sub" id="import-sub">Upload an Excel/CSV file or paste your list below</div>
+
+    <!-- REQUIREMENTS PANEL (populated by JS per tab) -->
+    <div class="req-panel" id="import-requirements"></div>
+
+    <div class="modal-section">
+      <h4>1 · Upload file</h4>
+      <label class="file-drop" id="file-drop">
+        <input type="file" id="file-input" accept=".xlsx,.xls,.csv,.tsv">
+        <div class="file-drop-text" id="file-drop-text">Click to choose or drop a file here</div>
+        <div class="file-drop-sub">.xlsx · .xls · .csv · .tsv — up to 50,000 rows</div>
+      </label>
+    </div>
+
+    <div class="or-divider">OR</div>
+
+    <div class="modal-section">
+      <h4>Paste your list</h4>
+      <textarea class="paste-area" id="paste-area" placeholder="Paste from Excel — first column SKU, second column keyword/ASIN. Headers optional."></textarea>
+    </div>
+
+    <div id="match-select-block" class="modal-section" style="display:none">
+      <h4>2 · Match types for these keywords</h4>
+      <div class="match-row">
+        <div class="match-pill on-br" data-m="BR" onclick="toggleImportMatch(this)">Broad</div>
+        <div class="match-pill on-ph" data-m="PH" onclick="toggleImportMatch(this)">Phrase</div>
+        <div class="match-pill on-ex" data-m="EX" onclick="toggleImportMatch(this)">Exact</div>
+      </div>
+    </div>
+
+    <div id="def-type-block" class="modal-section" style="display:none">
+      <h4>2 · Defense type</h4>
+      <div class="match-row">
+        <div class="match-pill on-ex" data-deft="KW" onclick="setImportDefType(this,'KW')">KW · brand keywords</div>
+        <div class="match-pill" data-deft="PT" onclick="setImportDefType(this,'PT')">PT · own ASINs</div>
+        <div class="match-pill" data-deft="CT" onclick="setImportDefType(this,'CT')">CT · competitor ASINs</div>
+      </div>
+    </div>
+
+    <div id="preview-block" style="display:none">
+      <div class="preview-summary">
+        <div><div class="ps-num" id="ps-skus">0</div><div class="ps-lbl">SKUs</div></div>
+        <div><div class="ps-num" id="ps-items">0</div><div class="ps-lbl" id="ps-items-lbl">Keywords</div></div>
+        <div><div class="ps-num" id="ps-camps">0</div><div class="ps-lbl">Campaigns</div></div>
+        <div><div class="ps-num" id="ps-rows">0</div><div class="ps-lbl">Excel rows</div></div>
+      </div>
+      <div class="warning-box" id="warn-box" style="display:none">
+        <div class="w-title">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span id="warn-count">0 suspicious rows</span>
+        </div>
+        <div class="warning-list" id="warn-list"></div>
+        <div class="warning-actions">
+          <button class="bulk-btn" onclick="setSkipSuspicious(true)" id="skip-btn">Skip these rows</button>
+          <button class="bulk-btn" onclick="setSkipSuspicious(false)" id="keep-btn">Import them anyway</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeImport()">Cancel</button>
+      <button class="btn-primary" id="import-confirm" onclick="confirmImport()" disabled>
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        Import
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CHUNK = 10;
+const STORAGE_KEY = 'campaign_builder_v2';
+let rowId = 0;
+let saveTimer = null;
+let currentTab = 'manual';
+
+const SP_HEADERS = ['Product','Entity','Operation','Campaign Id','Ad Group Id','Portfolio Id','Ad Id','Keyword Id','Product Targeting Id','Campaign Name','Ad Group Name','Start Date','End Date','Targeting Type','State','Daily Budget','SKU','Ad Group Default Bid','Bid','Keyword Text','Native Language Keyword','Native Language Locale','Match Type','Bidding Strategy','Placement','Percentage','Campaign Id (reporting)'];
+const SP_COLW = [18,12,8,36,36,12,8,10,20,36,36,12,12,10,8,14,14,18,6,38,22,22,8,14,12,12,22];
+
+const SB_HEADERS = ['Product','Entity','Operation','Campaign Id','Portfolio Id','Ad Group','Ad','Keyword Id','Product Targeting Expression','Campaign Name','Start Date','End Date','State','Budget Type','Budget','Bid Optimization','Bid Multiplier','Bid','Keyword Text','Match Type','Brand Entity Id','Brand Name','Brand Logo Asset Id','Creative Headline','Creative ASINs','Landing Page URL','Landing Page ASINs'];
+const SB_COLW = [18,14,8,36,12,12,8,10,28,36,12,12,8,12,12,14,12,8,38,8,14,14,16,38,40,38,38];
+
+const SD_HEADERS = ['Product','Entity','Operation','Campaign Id','Ad Group Id','Portfolio Id','Ad Id','Product Targeting Id','Campaign Name','Ad Group Name','Start Date','End Date','State','Tactic','Daily Budget','SKU','Ad Group Default Bid','Bid','Product Targeting Expression','Bid Optimization'];
+const SD_COLW = [18,14,8,36,36,12,8,18,36,36,12,12,8,12,14,14,14,8,30,16];
+
+function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+function chunk(arr, n){ const r=[]; for(let i=0;i<arr.length;i+=n) r.push(arr.slice(i,i+n)); return r; }
+function val(id){ return document.getElementById(id).value.trim(); }
+
+/* ========== HIERARCHICAL NAV ========== */
+// Map each leaf tab to its full nav path
+const TAB_NAV_MAP = {
+  // tab → { l1, l2group?, l2tab?, l3tab?, breadcrumb }
+  'auto':           { l1: 'sp', l2tab: 'auto',         breadcrumb: ['Sponsored Products', 'Automatic targeting'] },
+  'manual':         { l1: 'sp', l2group: 'sp-manual', l3tab: 'manual',         breadcrumb: ['Sponsored Products', 'Manual targeting', 'Keyword targeting'] },
+  'sp-manual-pt':   { l1: 'sp', l2group: 'sp-manual', l3tab: 'sp-manual-pt',   breadcrumb: ['Sponsored Products', 'Manual targeting', 'Product targeting'] },
+  'sb':             { l1: 'sb', l2tab: 'sb',           breadcrumb: ['Sponsored Brands', 'Keyword targeting'] },
+  'sb-pt':          { l1: 'sb', l2tab: 'sb-pt',        breadcrumb: ['Sponsored Brands', 'Product targeting'] },
+  'sd':             { l1: 'sd', l2tab: 'sd',           breadcrumb: ['Sponsored Display', 'Product targeting'] },
+  'def':            { l1: 'def', breadcrumb: ['Defensive'] }
+};
+
+// Default leaf tab for each Level 1
+const L1_DEFAULT_TAB = {
+  sp: 'manual',         // SP defaults to Manual KW
+  sb: 'sb',             // SB defaults to KW
+  sd: 'sd',             // SD only has one option
+  def: 'def'
+};
+
+function navTab(tabName){
+  // Activate a specific leaf tab and sync all nav state to match
+  currentTab = tabName;
+  const info = TAB_NAV_MAP[tabName];
+  if(!info) return;
+  syncNavUI(tabName);
+  // Show/hide tab panels
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-'+tabName));
+  updatePreview(tabName);
+  renderTemplatePreview(tabName);
+  save();
+}
+
+function navL1(l1){
+  // Switch top-level product type. Show its Level 2 menu and select the default tab under it.
+  document.querySelectorAll('.nav-level2').forEach(el => el.classList.remove('show'));
+  document.querySelectorAll('.nav-level3').forEach(el => el.classList.remove('show'));
+  const l2 = document.getElementById('nav-l2-'+l1);
+  if(l2) l2.classList.add('show');
+  // For "def" — no Level 2 menu, jump straight in
+  const defaultTab = L1_DEFAULT_TAB[l1];
+  if(defaultTab) navTab(defaultTab);
+}
+
+function navL2Group(group){
+  // E.g. "sp-manual" — expand its Level 3 row and pick the first child
+  document.querySelectorAll('.nav-level3').forEach(el => el.classList.remove('show'));
+  const l3 = document.getElementById('nav-l3-'+group);
+  if(l3) l3.classList.add('show');
+  // Activate the first child tab
+  const firstBtn = l3 ? l3.querySelector('.nav-btn-l3') : null;
+  if(firstBtn) navTab(firstBtn.dataset.tab);
+}
+
+function syncNavUI(tabName){
+  const info = TAB_NAV_MAP[tabName];
+  if(!info) return;
+  // L1
+  document.querySelectorAll('.nav-btn-l1').forEach(b => b.classList.toggle('active', b.dataset.l1 === info.l1));
+  // L2 visibility: show the l2 menu for this l1 (if any)
+  document.querySelectorAll('.nav-level2').forEach(el => el.classList.toggle('show', el.id === 'nav-l2-'+info.l1));
+  // L2 active state
+  document.querySelectorAll('.nav-btn-l2').forEach(b => {
+    if(info.l2tab){
+      b.classList.toggle('active', b.dataset.tab === info.l2tab);
+    } else if(info.l2group){
+      b.classList.toggle('active', b.dataset.l2 === info.l2group);
+    } else {
+      b.classList.remove('active');
+    }
+  });
+  // L3: show if applicable
+  document.querySelectorAll('.nav-level3').forEach(el => el.classList.remove('show'));
+  if(info.l2group){
+    const l3 = document.getElementById('nav-l3-'+info.l2group);
+    if(l3) l3.classList.add('show');
+    document.querySelectorAll('.nav-btn-l3').forEach(b => b.classList.toggle('active', b.dataset.tab === info.l3tab));
+  }
+  // Breadcrumb
+  const bc = document.getElementById('nav-breadcrumb');
+  if(bc){
+    const parts = info.breadcrumb;
+    bc.innerHTML = parts.map((p, i) => {
+      const isLast = i === parts.length - 1;
+      return isLast ? `<span class="bc-active">${esc(p)}</span>` : `${esc(p)}<span class="bc-sep">/</span>`;
+    }).join('');
+  }
+}
+
+// Backward-compat alias for code that still calls switchTab
+function switchTab(name){ navTab(name); }
+
+/* ========== MANUAL ROW ========== */
+function addManualRow(sku='', keywords='', matches=['EX'], rowStrategy='', silent=false){
+  const id = rowId++;
+  const div = document.createElement('div');
+  div.className = 'sku-row';
+  div.id = 'kwr-m-'+id;
+  div.innerHTML = `
+    <div>
+      <input type="text" placeholder="e.g. KLI13039" value="${esc(sku)}" oninput="save();updatePreview('manual')">
+      <select class="row-strategy-select${rowStrategy?' overridden':''}" onchange="markStrategy(this);save();updatePreview('manual')">
+        <option value="__inherit"${!rowStrategy?' selected':''}>↓ inherit from tab</option>
+        <option value="Fixed bid"${rowStrategy==='Fixed bid'?' selected':''}>Fixed bid</option>
+        <option value="Dynamic bids - down only"${rowStrategy==='Dynamic bids - down only'?' selected':''}>Dynamic — down only</option>
+        <option value="Dynamic bids - up and down"${rowStrategy==='Dynamic bids - up and down'?' selected':''}>Dynamic — up &amp; down</option>
+      </select>
+    </div>
+    <textarea placeholder="One keyword per line" oninput="save();updatePreview('manual')">${esc(keywords)}</textarea>
+    <div class="match-group">
+      <button class="match-btn${matches.includes('BR')?' active-br':''}" onclick="toggleMatch(this,'BR')">Broad</button>
+      <button class="match-btn${matches.includes('PH')?' active-ph':''}" onclick="toggleMatch(this,'PH')">Phrase</button>
+      <button class="match-btn${matches.includes('EX')?' active-ex':''}" onclick="toggleMatch(this,'EX')">Exact</button>
+    </div>
+    <button class="del-btn" onclick="this.parentNode.remove();save();updatePreview('manual')" title="Remove">✕</button>`;
+  document.getElementById('rows-manual').appendChild(div);
+  if(!silent){ save(); updatePreview('manual'); }
+}
+
+function markStrategy(sel){
+  sel.classList.toggle('overridden', sel.value !== '__inherit');
+}
+
+function toggleMatch(btn, type){
+  const m = {BR:'active-br', PH:'active-ph', EX:'active-ex'};
+  btn.classList.toggle(m[type]);
+  save(); updatePreview(currentTab);
+}
+
+/* ========== AUTO ROW ========== */
+function addAutoRow(sku='', rowStrategy='', silent=false){
+  const id = rowId++;
+  const div = document.createElement('div');
+  div.className = 'sku-row';
+  div.id = 'kwr-a-'+id;
+  div.innerHTML = `
+    <div>
+      <input type="text" placeholder="e.g. KLI13039" value="${esc(sku)}" oninput="save();updatePreview('auto')">
+      <select class="row-strategy-select${rowStrategy?' overridden':''}" onchange="markStrategy(this);save();updatePreview('auto')">
+        <option value="__inherit"${!rowStrategy?' selected':''}>↓ inherit from tab</option>
+        <option value="Fixed bid"${rowStrategy==='Fixed bid'?' selected':''}>Fixed bid</option>
+        <option value="Dynamic bids - down only"${rowStrategy==='Dynamic bids - down only'?' selected':''}>Dynamic — down only</option>
+        <option value="Dynamic bids - up and down"${rowStrategy==='Dynamic bids - up and down'?' selected':''}>Dynamic — up &amp; down</option>
+      </select>
+    </div>
+    <button class="del-btn" onclick="this.parentNode.remove();save();updatePreview('auto')" title="Remove">✕</button>`;
+  document.getElementById('rows-auto').appendChild(div);
+  if(!silent){ save(); updatePreview('auto'); }
+}
+
+/* ========== SB ROW ========== */
+function addSbRow(sku='', keywords='', matches=['EX'], brand='', headline='', landing='', rowStrategy='', silent=false){
+  const id = rowId++;
+  const div = document.createElement('div');
+  div.className = 'sku-row';
+  div.id = 'kwr-sb-'+id;
+  div.innerHTML = `
+    <div>
+      <input type="text" class="sb-sku" placeholder="e.g. KLI13039" value="${esc(sku)}" oninput="save();updatePreview('sb')">
+      <select class="row-strategy-select${rowStrategy?' overridden':''}" onchange="markStrategy(this);save();updatePreview('sb')">
+        <option value="__inherit"${!rowStrategy?' selected':''}>↓ inherit from tab</option>
+        <option value="auto"${rowStrategy==='auto'?' selected':''}>Automated</option>
+        <option value="manual"${rowStrategy==='manual'?' selected':''}>Manual</option>
+      </select>
+    </div>
+    <textarea class="sb-kws" placeholder="One keyword per line" oninput="save();updatePreview('sb')">${esc(keywords)}</textarea>
+    <div class="match-group">
+      <button class="match-btn${matches.includes('BR')?' active-br':''}" onclick="toggleMatch(this,'BR')">Broad</button>
+      <button class="match-btn${matches.includes('PH')?' active-ph':''}" onclick="toggleMatch(this,'PH')">Phrase</button>
+      <button class="match-btn${matches.includes('EX')?' active-ex':''}" onclick="toggleMatch(this,'EX')">Exact</button>
+    </div>
+    <button class="del-btn" onclick="this.parentNode.remove();save();updatePreview('sb')" title="Remove">✕</button>
+    <div class="brand-strip">
+      <div>
+        <label>Brand name</label>
+        <input type="text" class="sb-brand" placeholder="Your Brand Co" value="${esc(brand)}" oninput="save();updatePreview('sb')">
+      </div>
+      <div>
+        <label>Landing page URL</label>
+        <input type="text" class="sb-landing" placeholder="https://amazon.ca/stores/yourbrand" value="${esc(landing)}" oninput="save();updatePreview('sb')">
+      </div>
+      <div class="field-full">
+        <label>Creative headline (max 50 chars)</label>
+        <input type="text" class="sb-headline" placeholder="Premium parts for every vehicle" maxlength="50" value="${esc(headline)}" oninput="save();updatePreview('sb')">
+      </div>
+    </div>`;
+  document.getElementById('rows-sb').appendChild(div);
+  if(!silent){ save(); updatePreview('sb'); }
+}
+
+/* ========== SD ROW ========== */
+function addSdRow(sku='', asins='', rowStrategy='', silent=false){
+  const id = rowId++;
+  const div = document.createElement('div');
+  div.className = 'sku-row';
+  div.id = 'kwr-sd-'+id;
+  div.innerHTML = `
+    <div>
+      <input type="text" placeholder="e.g. KLI13039" value="${esc(sku)}" oninput="save();updatePreview('sd')">
+      <select class="row-strategy-select${rowStrategy?' overridden':''}" onchange="markStrategy(this);save();updatePreview('sd')">
+        <option value="__inherit"${!rowStrategy?' selected':''}>↓ inherit from tab</option>
+        <option value="Optimize for conversions"${rowStrategy==='Optimize for conversions'?' selected':''}>Conversions</option>
+        <option value="Optimize for clicks"${rowStrategy==='Optimize for clicks'?' selected':''}>Clicks</option>
+        <option value="Optimize for viewable impressions"${rowStrategy==='Optimize for viewable impressions'?' selected':''}>Impressions</option>
+      </select>
+    </div>
+    <textarea placeholder="One ASIN per line — B0XXXXXXXX" oninput="save();updatePreview('sd')">${esc(asins)}</textarea>
+    <button class="del-btn" onclick="this.parentNode.remove();save();updatePreview('sd')" title="Remove">✕</button>`;
+  document.getElementById('rows-sd').appendChild(div);
+  if(!silent){ save(); updatePreview('sd'); }
+}
+
+/* ========== DEFENSIVE ROW ========== */
+function addDefRow(sku='', targets='', defType='KW', rowStrategy='', rowBid='', silent=false){
+  const id = rowId++;
+  const div = document.createElement('div');
+  div.className = 'sku-row';
+  div.id = 'kwr-def-'+id;
+  div.innerHTML = `
+    <div>
+      <input type="text" placeholder="e.g. KLI13039" value="${esc(sku)}" oninput="save();updatePreview('def')">
+      <select class="row-strategy-select${rowStrategy?' overridden':''}" onchange="markStrategy(this);save();updatePreview('def')">
+        <option value="__inherit"${!rowStrategy?' selected':''}>↓ inherit strategy</option>
+        <option value="Fixed bid"${rowStrategy==='Fixed bid'?' selected':''}>Fixed bid</option>
+        <option value="Dynamic bids - down only"${rowStrategy==='Dynamic bids - down only'?' selected':''}>Dynamic — down only</option>
+        <option value="Dynamic bids - up and down"${rowStrategy==='Dynamic bids - up and down'?' selected':''}>Dynamic — up &amp; down</option>
+      </select>
+      <input type="text" class="row-bid-override${rowBid?' overridden':''}" placeholder="↓ inherit bid" value="${esc(rowBid)}" oninput="markBidOverride(this);save();updatePreview('def')">
+    </div>
+    <textarea placeholder="One per line — brand keywords (KW), own ASINs (PT), or competitor ASINs (CT)" oninput="save();updatePreview('def')">${esc(targets)}</textarea>
+    <div class="deftype-group">
+      <button class="deftype-btn def-kw${defType==='KW'?' active':''}" onclick="toggleDefType(this,'KW')">KW · brand keywords</button>
+      <button class="deftype-btn def-pt${defType==='PT'?' active':''}" onclick="toggleDefType(this,'PT')">PT · own ASINs</button>
+      <button class="deftype-btn def-ct${defType==='CT'?' active':''}" onclick="toggleDefType(this,'CT')">CT · competitor ASINs</button>
+    </div>
+    <button class="del-btn" onclick="this.parentNode.remove();save();updatePreview('def')" title="Remove">✕</button>`;
+  document.getElementById('rows-def').appendChild(div);
+  if(!silent){ save(); updatePreview('def'); }
+}
+
+function markBidOverride(el){
+  el.classList.toggle('overridden', el.value.trim() !== '');
+}
+
+function toggleDefType(btn, type){
+  const group = btn.parentNode;
+  group.querySelectorAll('.deftype-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  btn.dataset.type = type;
+  save(); updatePreview('def');
+}
+
+/* ========== SP MANUAL PT ROW (NEW) ========== */
+function addSpManualPtRow(sku='', asins='', rowStrategy='', rowBid='', silent=false){
+  const id = rowId++;
+  const div = document.createElement('div');
+  div.className = 'sku-row';
+  div.id = 'kwr-spmpt-'+id;
+  div.innerHTML = `
+    <div>
+      <input type="text" placeholder="e.g. KLI13039" value="${esc(sku)}" oninput="save();updatePreview('sp-manual-pt')">
+      <select class="row-strategy-select${rowStrategy?' overridden':''}" onchange="markStrategy(this);save();updatePreview('sp-manual-pt')">
+        <option value="__inherit"${!rowStrategy?' selected':''}>↓ inherit strategy</option>
+        <option value="Fixed bid"${rowStrategy==='Fixed bid'?' selected':''}>Fixed bid</option>
+        <option value="Dynamic bids - down only"${rowStrategy==='Dynamic bids - down only'?' selected':''}>Dynamic — down only</option>
+        <option value="Dynamic bids - up and down"${rowStrategy==='Dynamic bids - up and down'?' selected':''}>Dynamic — up &amp; down</option>
+      </select>
+      <input type="text" class="row-bid-override${rowBid?' overridden':''}" placeholder="↓ inherit bid" value="${esc(rowBid)}" oninput="markBidOverride(this);save();updatePreview('sp-manual-pt')">
+    </div>
+    <textarea placeholder="One ASIN per line — B0XXXXXXXX" oninput="save();updatePreview('sp-manual-pt')">${esc(asins)}</textarea>
+    <button class="del-btn" onclick="this.parentNode.remove();save();updatePreview('sp-manual-pt')" title="Remove">✕</button>`;
+  document.getElementById('rows-sp-manual-pt').appendChild(div);
+  if(!silent){ save(); updatePreview('sp-manual-pt'); }
+}
+
+/* ========== SB PT ROW (NEW) ========== */
+function addSbPtRow(sku='', asins='', brand='', headline='', landing='', rowStrategy='', rowBid='', silent=false){
+  const id = rowId++;
+  const div = document.createElement('div');
+  div.className = 'sku-row';
+  div.id = 'kwr-sbpt-'+id;
+  div.innerHTML = `
+    <div>
+      <input type="text" class="sbpt-sku" placeholder="e.g. KLI13039" value="${esc(sku)}" oninput="save();updatePreview('sb-pt')">
+      <select class="row-strategy-select${rowStrategy?' overridden':''}" onchange="markStrategy(this);save();updatePreview('sb-pt')">
+        <option value="__inherit"${!rowStrategy?' selected':''}>↓ inherit</option>
+        <option value="auto"${rowStrategy==='auto'?' selected':''}>Automated</option>
+        <option value="manual"${rowStrategy==='manual'?' selected':''}>Manual</option>
+      </select>
+      <input type="text" class="row-bid-override${rowBid?' overridden':''}" placeholder="↓ inherit bid" value="${esc(rowBid)}" oninput="markBidOverride(this);save();updatePreview('sb-pt')">
+    </div>
+    <textarea class="sbpt-asins" placeholder="One ASIN per line — B0XXXXXXXX" oninput="save();updatePreview('sb-pt')">${esc(asins)}</textarea>
+    <div></div>
+    <button class="del-btn" onclick="this.parentNode.remove();save();updatePreview('sb-pt')" title="Remove">✕</button>
+    <div class="brand-strip">
+      <div>
+        <label>Brand name</label>
+        <input type="text" class="sbpt-brand" placeholder="Your Brand Co" value="${esc(brand)}" oninput="save();updatePreview('sb-pt')">
+      </div>
+      <div>
+        <label>Landing page URL</label>
+        <input type="text" class="sbpt-landing" placeholder="https://amazon.ca/stores/yourbrand" value="${esc(landing)}" oninput="save();updatePreview('sb-pt')">
+      </div>
+      <div class="field-full">
+        <label>Creative headline (max 50 chars)</label>
+        <input type="text" class="sbpt-headline" placeholder="Premium parts for every vehicle" maxlength="50" value="${esc(headline)}" oninput="save();updatePreview('sb-pt')">
+      </div>
+    </div>`;
+  document.getElementById('rows-sb-pt').appendChild(div);
+  if(!silent){ save(); updatePreview('sb-pt'); }
+}
+
+/* ========== READ ROWS ========== */
+// Helper: get bulk-stored data for a tab, if compact mode is active
+function getBulkData(tab){
+  const c = document.getElementById('rows-' + tab);
+  if(c && c.dataset.bulkData){
+    return {
+      groups: JSON.parse(c.dataset.bulkData),
+      matches: JSON.parse(c.dataset.matches || '["EX"]'),
+      defType: c.dataset.defType || 'KW'
+    };
+  }
+  return null;
+}
+
+function getManualRows(){
+  const bulk = getBulkData('manual');
+  if(bulk){
+    return bulk.groups
+      .filter(g => g.sku && g.items.length && bulk.matches.length)
+      .map(g => ({ sku: g.sku, keywords: g.items, matches: bulk.matches.slice() }));
+  }
+  const out = [];
+  document.querySelectorAll('#rows-manual .sku-row').forEach(row => {
+    const sku = row.querySelector('input[type=text]').value.trim();
+    const keywords = row.querySelector('textarea').value.split('\n').map(k=>k.trim()).filter(Boolean);
+    const matches = [];
+    row.querySelectorAll('.match-btn').forEach(b => {
+      if(b.classList.contains('active-br')) matches.push('BR');
+      if(b.classList.contains('active-ph')) matches.push('PH');
+      if(b.classList.contains('active-ex')) matches.push('EX');
+    });
+    const rowStrategy = getRowStrategy(row);
+    if(sku && keywords.length && matches.length) out.push({sku, keywords, matches, rowStrategy});
+  });
+  return out;
+}
+
+function getAutoRows(){
+  const bulk = getBulkData('auto');
+  if(bulk){
+    return bulk.groups.filter(g => g.sku).map(g => ({ sku: g.sku }));
+  }
+  const out = [];
+  document.querySelectorAll('#rows-auto .sku-row').forEach(row => {
+    const sku = row.querySelector('input[type=text]').value.trim();
+    const rowStrategy = getRowStrategy(row);
+    if(sku) out.push({sku, rowStrategy});
+  });
+  return out;
+}
+
+function getSbRows(){
+  const bulk = getBulkData('sb');
+  if(bulk){
+    return bulk.groups
+      .filter(g => g.sku && g.items.length && bulk.matches.length)
+      .map(g => ({ sku: g.sku, keywords: g.items, matches: bulk.matches.slice(), brand: '', headline: '', landing: '' }));
+  }
+  const out = [];
+  document.querySelectorAll('#rows-sb .sku-row').forEach(row => {
+    const sku = row.querySelector('.sb-sku').value.trim();
+    const keywords = row.querySelector('.sb-kws').value.split('\n').map(k=>k.trim()).filter(Boolean);
+    const matches = [];
+    row.querySelectorAll('.match-btn').forEach(b => {
+      if(b.classList.contains('active-br')) matches.push('BR');
+      if(b.classList.contains('active-ph')) matches.push('PH');
+      if(b.classList.contains('active-ex')) matches.push('EX');
+    });
+    const brand = row.querySelector('.sb-brand').value.trim();
+    const headline = row.querySelector('.sb-headline').value.trim();
+    const landing = row.querySelector('.sb-landing').value.trim();
+    const rowStrategy = getRowStrategy(row);
+    if(sku && keywords.length && matches.length) out.push({sku, keywords, matches, brand, headline, landing, rowStrategy});
+  });
+  return out;
+}
+
+function getSdRows(){
+  const bulk = getBulkData('sd');
+  if(bulk){
+    return bulk.groups.filter(g => g.sku && g.items.length).map(g => ({ sku: g.sku, asins: g.items }));
+  }
+  const out = [];
+  document.querySelectorAll('#rows-sd .sku-row').forEach(row => {
+    const sku = row.querySelector('input[type=text]').value.trim();
+    const asins = row.querySelector('textarea').value.split('\n').map(k=>k.trim()).filter(Boolean);
+    const rowStrategy = getRowStrategy(row);
+    if(sku && asins.length) out.push({sku, asins, rowStrategy});
+  });
+  return out;
+}
+
+function getSpManualPtRows(){
+  const bulk = getBulkData('sp-manual-pt');
+  if(bulk){
+    return bulk.groups.filter(g => g.sku && g.items.length).map(g => ({ sku: g.sku, asins: g.items }));
+  }
+  const out = [];
+  document.querySelectorAll('#rows-sp-manual-pt .sku-row').forEach(row => {
+    const sku = row.querySelector('input[type=text]').value.trim();
+    const asins = row.querySelector('textarea').value.split('\n').map(k=>k.trim()).filter(Boolean);
+    const rowStrategy = getRowStrategy(row);
+    const bidEl = row.querySelector('.row-bid-override');
+    const rowBidRaw = bidEl ? bidEl.value.trim() : '';
+    const rowBid = rowBidRaw && !isNaN(parseFloat(rowBidRaw)) ? parseFloat(rowBidRaw) : null;
+    if(sku && asins.length) out.push({sku, asins, rowStrategy, rowBid});
+  });
+  return out;
+}
+
+function getSbPtRows(){
+  const bulk = getBulkData('sb-pt');
+  if(bulk){
+    return bulk.groups.filter(g => g.sku && g.items.length).map(g => ({ sku: g.sku, asins: g.items, brand:'', headline:'', landing:'' }));
+  }
+  const out = [];
+  document.querySelectorAll('#rows-sb-pt .sku-row').forEach(row => {
+    const sku = row.querySelector('.sbpt-sku').value.trim();
+    const asins = row.querySelector('.sbpt-asins').value.split('\n').map(k=>k.trim()).filter(Boolean);
+    const brand = row.querySelector('.sbpt-brand').value.trim();
+    const headline = row.querySelector('.sbpt-headline').value.trim();
+    const landing = row.querySelector('.sbpt-landing').value.trim();
+    const rowStrategy = getRowStrategy(row);
+    const bidEl = row.querySelector('.row-bid-override');
+    const rowBidRaw = bidEl ? bidEl.value.trim() : '';
+    const rowBid = rowBidRaw && !isNaN(parseFloat(rowBidRaw)) ? parseFloat(rowBidRaw) : null;
+    if(sku && asins.length) out.push({sku, asins, brand, headline, landing, rowStrategy, rowBid});
+  });
+  return out;
+}
+
+function getDefRows(){
+  const bulk = getBulkData('def');
+  if(bulk){
+    return bulk.groups.filter(g => g.sku && g.items.length).map(g => ({ sku: g.sku, targets: g.items, defType: bulk.defType }));
+  }
+  const out = [];
+  document.querySelectorAll('#rows-def .sku-row').forEach(row => {
+    const sku = row.querySelector('input[type=text]').value.trim();
+    const targets = row.querySelector('textarea').value.split('\n').map(k=>k.trim()).filter(Boolean);
+    const activeBtn = row.querySelector('.deftype-btn.active');
+    let defType = 'KW';
+    if(activeBtn){
+      if(activeBtn.classList.contains('def-pt')) defType = 'PT';
+      else if(activeBtn.classList.contains('def-ct')) defType = 'CT';
+      else defType = 'KW';
+    }
+    const rowStrategy = getRowStrategy(row);
+    const bidEl = row.querySelector('.row-bid-override');
+    const rowBidRaw = bidEl ? bidEl.value.trim() : '';
+    const rowBid = rowBidRaw && !isNaN(parseFloat(rowBidRaw)) ? parseFloat(rowBidRaw) : null;
+    if(sku && targets.length) out.push({sku, targets, defType, rowStrategy, rowBid});
+  });
+  return out;
+}
+
+/* ========== BUILDERS ========== */
+function manualCampName(m, ci, total, sku){
+  return total===1 ? `SP HR KW ${m} ${sku}` : `SP HR KW ${m} ${ci+1} ${sku}`;
+}
+function sbCampName(m, ci, total, sku){
+  return total===1 ? `SP SB KW ${m} ${sku}` : `SP SB KW ${m} ${ci+1} ${sku}`;
+}
+function sdCampName(ci, total, sku){
+  return total===1 ? `SP SD PT ${sku}` : `SP SD PT ${ci+1} ${sku}`;
+}
+function defCampName(type, ci, total, sku){
+  return total===1 ? `SP DEF ${type} ${sku}` : `SP DEF ${type} ${ci+1} ${sku}`;
+}
+
+function buildManual(rows, budget, bid, startDate, cfg){
+  const matchLabel = {BR:'broad', PH:'phrase', EX:'exact'};
+  const data = []; let campaigns=0, totalKw=0;
+  const tabCfg = cfg || getTabConfig('manual');
+  rows.forEach(r => {
+    const {sku, keywords, matches} = r;
+    const rowStrategy = r.rowStrategy || tabCfg.strategy;
+    const chunks = chunk(keywords, CHUNK);
+    matches.forEach(m => {
+      chunks.forEach((kws, ci) => {
+        const cid = applyTemplate(tabCfg.template, tabCfg.prefix, {
+          match: m, sku, n: ci+1, splits: chunks.length
+        });
+        campaigns++;
+        data.push(['Sponsored Products','Campaign','Create',cid,null,null,null,null,null,cid,null,startDate,null,'MANUAL','enabled',budget,null,null,null,null,null,null,null,rowStrategy,null,null,null]);
+        data.push(['Sponsored Products','Ad Group','Create',cid,cid,null,null,null,null,null,cid,null,null,null,'enabled',null,null,1,null,null,null,null,null,null,null,null,null]);
+        data.push(['Sponsored Products','Product Ad','Create',cid,cid,null,null,null,null,null,null,null,null,null,'enabled',null,sku,null,null,null,null,null,null,null,null,null,null]);
+        // Placement bid adjustments (if non-zero)
+        if(tabCfg.placementTop > 0){
+          data.push(['Sponsored Products','Bidding Adjustment','Create',cid,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,'placementTop',tabCfg.placementTop,null]);
+        }
+        if(tabCfg.placementProduct > 0){
+          data.push(['Sponsored Products','Bidding Adjustment','Create',cid,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,'placementProductPage',tabCfg.placementProduct,null]);
+        }
+        kws.forEach(kw => {
+          totalKw++;
+          data.push(['Sponsored Products','Keyword','Create',cid,cid,null,null,null,null,null,null,null,null,null,'enabled',null,null,null,bid,kw,null,null,matchLabel[m],null,null,null,null]);
+        });
+      });
+    });
+  });
+  return {data, campaigns, totalKw};
+}
+
+function buildAuto(rows, budget, bid, startDate, cfg){
+  const data = []; let campaigns=0;
+  const tabCfg = cfg || getTabConfig('auto');
+  rows.forEach(r => {
+    const {sku} = r;
+    const rowStrategy = r.rowStrategy || tabCfg.strategy;
+    const cid = applyTemplate(tabCfg.template, tabCfg.prefix, { sku, n: 1, splits: 1 });
+    campaigns++;
+    data.push(['Sponsored Products','Campaign','Create',cid,null,null,null,null,null,cid,null,startDate,null,'AUTO','enabled',budget,null,null,null,null,null,null,null,rowStrategy,null,null,null]);
+    data.push(['Sponsored Products','Ad Group','Create',cid,cid,null,null,null,null,null,cid,null,null,null,'enabled',null,null,bid,null,null,null,null,null,null,null,null,null]);
+    data.push(['Sponsored Products','Product Ad','Create',cid,cid,null,null,null,null,null,null,null,null,null,'enabled',null,sku,null,null,null,null,null,null,null,null,null,null]);
+    if(tabCfg.placementTop > 0){
+      data.push(['Sponsored Products','Bidding Adjustment','Create',cid,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,'placementTop',tabCfg.placementTop,null]);
+    }
+    if(tabCfg.placementProduct > 0){
+      data.push(['Sponsored Products','Bidding Adjustment','Create',cid,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,'placementProductPage',tabCfg.placementProduct,null]);
+    }
+  });
+  return {data, campaigns};
+}
+
+function buildSb(rows, budget, bid, startDate, cfg){
+  const matchLabel = {BR:'broad', PH:'phrase', EX:'exact'};
+  const data = []; let campaigns=0, totalKw=0;
+  const tabCfg = cfg || getTabConfig('sb');
+  rows.forEach(r => {
+    const {sku, keywords, matches, brand, headline, landing} = r;
+    const rowStrategy = r.rowStrategy || tabCfg.strategy;
+    const chunks = chunk(keywords, CHUNK);
+    matches.forEach(m => {
+      chunks.forEach((kws, ci) => {
+        const cid = applyTemplate(tabCfg.template, tabCfg.prefix, {
+          match: m, sku, n: ci+1, splits: chunks.length
+        });
+        campaigns++;
+        data.push(['Sponsored Brands','Campaign','Create',cid,null,null,null,null,null,cid,startDate,null,'enabled','daily',budget,rowStrategy,null,null,null,null,null,brand||null,null,null,sku,landing||null,null]);
+        data.push(['Sponsored Brands','Ad Group','Create',cid,null,cid,null,null,null,null,null,null,'enabled',null,null,null,null,null,null,null,null,null,null,null,null,null,null]);
+        data.push(['Sponsored Brands','Ad','Create',cid,null,cid,'Ad-'+cid,null,null,null,null,null,'enabled',null,null,null,null,null,null,null,null,brand||null,null,headline||null,sku,landing||null,null]);
+        kws.forEach(kw => {
+          totalKw++;
+          data.push(['Sponsored Brands','Keyword','Create',cid,null,cid,null,null,null,null,null,null,'enabled',null,null,null,null,bid,kw,matchLabel[m],null,null,null,null,null,null,null]);
+        });
+      });
+    });
+  });
+  return {data, campaigns, totalKw};
+}
+
+function buildSd(rows, budget, bid, startDate, cfg){
+  const data = []; let campaigns=0, totalTargets=0;
+  const tabCfg = cfg || getTabConfig('sd');
+  rows.forEach(r => {
+    const {sku, asins} = r;
+    const rowStrategy = r.rowStrategy || tabCfg.strategy;
+    const chunks = chunk(asins, CHUNK);
+    chunks.forEach((targets, ci) => {
+      const cid = applyTemplate(tabCfg.template, tabCfg.prefix, { sku, n: ci+1, splits: chunks.length });
+      campaigns++;
+      data.push(['Sponsored Display','Campaign','Create',cid,null,null,null,null,cid,null,startDate,null,'enabled','T00020','daily',budget,null,null,null,rowStrategy]);
+      data.push(['Sponsored Display','Ad Group','Create',cid,cid,null,null,null,null,cid,null,null,'enabled',null,null,null,bid,null,null,null]);
+      data.push(['Sponsored Display','Product Ad','Create',cid,cid,null,null,'Ad-'+cid,null,null,null,null,null,'enabled',null,null,sku,null,null,null,null]);
+      targets.forEach(asin => {
+        totalTargets++;
+        data.push(['Sponsored Display','Product Targeting','Create',cid,cid,null,null,null,'PT-'+asin,null,null,null,'enabled',null,null,null,null,bid,'asin="'+asin+'"',null]);
+      });
+    });
+  });
+  return {data, campaigns, totalTargets};
+}
+
+function buildSpManualPt(rows, budget, bid, startDate, cfg){
+  // SP Manual Product Targeting — same Excel schema as Manual KW but with Product Targeting rows instead of Keyword rows
+  const data = []; let campaigns=0, totalTargets=0;
+  const tabCfg = cfg || getTabConfig('sp-manual-pt');
+  rows.forEach(r => {
+    const {sku, asins} = r;
+    const rowStrategy = r.rowStrategy || tabCfg.strategy;
+    const effectiveBid = (r.rowBid !== null && r.rowBid !== undefined && !isNaN(r.rowBid)) ? r.rowBid : bid;
+    const chunks = chunk(asins, CHUNK);
+    chunks.forEach((targets, ci) => {
+      const cid = applyTemplate(tabCfg.template, tabCfg.prefix, { sku, n: ci+1, splits: chunks.length });
+      campaigns++;
+      data.push(['Sponsored Products','Campaign','Create',cid,null,null,null,null,null,cid,null,startDate,null,'MANUAL','enabled',budget,null,null,null,null,null,null,null,rowStrategy,null,null,null]);
+      data.push(['Sponsored Products','Ad Group','Create',cid,cid,null,null,null,null,null,cid,null,null,null,'enabled',null,null,effectiveBid,null,null,null,null,null,null,null,null,null]);
+      data.push(['Sponsored Products','Product Ad','Create',cid,cid,null,null,null,null,null,null,null,null,null,'enabled',null,sku,null,null,null,null,null,null,null,null,null,null]);
+      if(tabCfg.placementTop > 0){
+        data.push(['Sponsored Products','Bidding Adjustment','Create',cid,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,'placementTop',tabCfg.placementTop,null]);
+      }
+      if(tabCfg.placementProduct > 0){
+        data.push(['Sponsored Products','Bidding Adjustment','Create',cid,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,'placementProductPage',tabCfg.placementProduct,null]);
+      }
+      targets.forEach(asin => {
+        totalTargets++;
+        data.push(['Sponsored Products','Product Targeting','Create',cid,cid,null,null,null,'PT-'+asin,null,null,null,null,null,'enabled',null,null,null,effectiveBid,null,null,null,null,null,null,null,'asin="'+asin+'"']);
+      });
+    });
+  });
+  return {data, campaigns, totalTargets};
+}
+
+function buildSbPt(rows, budget, bid, startDate, cfg){
+  // SB Product Targeting — same SB schema with Product Targeting Expression column instead of Keyword Text
+  const data = []; let campaigns=0, totalTargets=0;
+  const tabCfg = cfg || getTabConfig('sb-pt');
+  rows.forEach(r => {
+    const {sku, asins, brand, headline, landing} = r;
+    const rowStrategy = r.rowStrategy || tabCfg.strategy;
+    const effectiveBid = (r.rowBid !== null && r.rowBid !== undefined && !isNaN(r.rowBid)) ? r.rowBid : bid;
+    const chunks = chunk(asins, CHUNK);
+    chunks.forEach((targets, ci) => {
+      const cid = applyTemplate(tabCfg.template, tabCfg.prefix, { sku, n: ci+1, splits: chunks.length });
+      campaigns++;
+      data.push(['Sponsored Brands','Campaign','Create',cid,null,null,null,null,null,cid,startDate,null,'enabled','daily',budget,rowStrategy,null,null,null,null,null,brand||null,null,null,sku,landing||null,null]);
+      data.push(['Sponsored Brands','Ad Group','Create',cid,null,cid,null,null,null,null,null,null,'enabled',null,null,null,null,null,null,null,null,null,null,null,null,null,null]);
+      data.push(['Sponsored Brands','Ad','Create',cid,null,cid,'Ad-'+cid,null,null,null,null,null,'enabled',null,null,null,null,null,null,null,null,brand||null,null,headline||null,sku,landing||null,null]);
+      targets.forEach(asin => {
+        totalTargets++;
+        // For SB PT we put the targeting expression in col 8 (Product Targeting Expression)
+        data.push(['Sponsored Brands','Product Targeting','Create',cid,null,cid,null,null,'asin="'+asin+'"',null,null,null,'enabled',null,null,null,null,effectiveBid,null,null,null,null,null,null,null,null,null]);
+      });
+    });
+  });
+  return {data, campaigns, totalTargets};
+}
+
+function buildDef(rows, budget, bid, startDate, cfg){
+  const data = []; let campaigns=0, totalTargets=0;
+  const tabCfg = cfg || getTabConfig('def');
+  rows.forEach(r => {
+    const {sku, targets, defType} = r;
+    const rowStrategy = r.rowStrategy || tabCfg.strategy;
+    // Per-row bid override (used for CT and any other type when set)
+    const effectiveBid = (r.rowBid !== null && r.rowBid !== undefined && !isNaN(r.rowBid)) ? r.rowBid : bid;
+    const chunks = chunk(targets, CHUNK);
+    chunks.forEach((items, ci) => {
+      const cid = applyTemplate(tabCfg.template, tabCfg.prefix, {
+        type: defType, sku, n: ci+1, splits: chunks.length
+      });
+      campaigns++;
+      data.push(['Sponsored Products','Campaign','Create',cid,null,null,null,null,null,cid,null,startDate,null,'MANUAL','enabled',budget,null,null,null,null,null,null,null,rowStrategy,null,null,null]);
+      data.push(['Sponsored Products','Ad Group','Create',cid,cid,null,null,null,null,null,cid,null,null,null,'enabled',null,null,effectiveBid,null,null,null,null,null,null,null,null,null]);
+      data.push(['Sponsored Products','Product Ad','Create',cid,cid,null,null,null,null,null,null,null,null,null,'enabled',null,sku,null,null,null,null,null,null,null,null,null,null]);
+      if(tabCfg.placementTop > 0){
+        data.push(['Sponsored Products','Bidding Adjustment','Create',cid,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,'placementTop',tabCfg.placementTop,null]);
+      }
+      if(tabCfg.placementProduct > 0){
+        data.push(['Sponsored Products','Bidding Adjustment','Create',cid,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,'placementProductPage',tabCfg.placementProduct,null]);
+      }
+      items.forEach(t => {
+        totalTargets++;
+        if(defType === 'KW'){
+          data.push(['Sponsored Products','Keyword','Create',cid,cid,null,null,null,null,null,null,null,null,null,'enabled',null,null,null,effectiveBid,t,null,null,'exact',null,null,null,null]);
+        } else {
+          // PT (own ASINs) and CT (competitor ASINs) both generate Product Targeting rows
+          data.push(['Sponsored Products','Product Targeting','Create',cid,cid,null,null,null,'PT-'+t,null,null,null,null,null,'enabled',null,null,null,effectiveBid,null,null,null,null,null,null,null,'asin="'+t+'"']);
+        }
+      });
+    });
+  });
+  return {data, campaigns, totalTargets};
+}
+
+/* ========== PREVIEWS ========== */
+// For previews: when in bulk mode, only build first ~20 SKUs to keep it fast;
+// counters still show accurate totals via a separate quick estimate.
+const PREVIEW_BULK_SAMPLE = 20;
+
+function updatePreview(tab){
+  if(tab === 'manual') return previewManual();
+  if(tab === 'auto') return previewAuto();
+  if(tab === 'sb') return previewSb();
+  if(tab === 'sd') return previewSd();
+  if(tab === 'def') return previewDef();
+  if(tab === 'sp-manual-pt') return previewSpManualPt();
+  if(tab === 'sb-pt') return previewSbPt();
+}
+
+function estimateCounts(tab, rows){
+  // Quick math without building full data array
+  let camps = 0, totalRows = 0, items = 0;
+  rows.forEach(r => {
+    if(tab === 'auto'){
+      camps += 1; totalRows += 3;
+    } else if(tab === 'manual'){
+      const ic = r.keywords.length;
+      const c = Math.ceil(ic/10);
+      camps += c * r.matches.length;
+      totalRows += c * r.matches.length * 3 + ic * r.matches.length;
+      items += ic;
+    } else if(tab === 'sb'){
+      const ic = r.keywords.length;
+      const c = Math.ceil(ic/10);
+      camps += c * r.matches.length;
+      // SB has 3 entity rows per camp (Campaign, Ad Group, Ad) + keyword rows
+      totalRows += c * r.matches.length * 3 + ic * r.matches.length;
+      items += ic;
+    } else if(tab === 'sd'){
+      const ic = r.asins.length;
+      const c = Math.ceil(ic/10);
+      camps += c; totalRows += c*3 + ic; items += ic;
+    } else if(tab === 'def'){
+      const ic = r.targets.length;
+      const c = Math.ceil(ic/10);
+      camps += c; totalRows += c*3 + ic; items += ic;
+    } else if(tab === 'sp-manual-pt'){
+      const ic = r.asins.length;
+      const c = Math.ceil(ic/10);
+      camps += c; totalRows += c*3 + ic; items += ic;
+    } else if(tab === 'sb-pt'){
+      const ic = r.asins.length;
+      const c = Math.ceil(ic/10);
+      camps += c; totalRows += c*3 + ic; items += ic;
+    }
+  });
+  return { camps, totalRows, items };
+}
+
+function previewManual(){
+  const rows = getManualRows();
+  const ps = document.getElementById('preview-manual');
+  if(!rows.length){ ps.style.display='none'; return; }
+  const budget = parseFloat(val('m-budget'))||10;
+  const bid = parseFloat(val('m-bid'))||0.8;
+  const startDate = val('m-startdate')||'20260508';
+  const isBulk = !!getBulkData('manual');
+  // Use sample for preview build when in bulk mode
+  const sampleRows = isBulk ? rows.slice(0, PREVIEW_BULK_SAMPLE) : rows;
+  const {data} = buildManual(sampleRows, budget, bid, startDate);
+  const counts = estimateCounts('manual', rows);
+  document.getElementById('m-cnt-c').textContent = counts.camps.toLocaleString();
+  document.getElementById('m-cnt-r').textContent = counts.totalRows.toLocaleString();
+  document.getElementById('m-cnt-k').textContent = counts.items.toLocaleString();
+  const mPill = {broad:'pill-br', phrase:'pill-ph', exact:'pill-ex'};
+  document.getElementById('preview-body-manual').innerHTML = data.slice(0,40).map(r=>{
+    const entity=r[1]||'', cid=r[3]||'', match=r[22]||'', kw=r[19]||'', sku=r[16]||'';
+    return `<tr><td><span class="pill pill-entity">${entity}</span></td><td title="${cid}">${cid}</td><td>${match?`<span class="pill ${mPill[match]||''}">${match}</span>`:''}</td><td>${kw}</td><td>${sku}</td></tr>`;
+  }).join('');
+  ps.style.display='block';
+}
+
+function previewAuto(){
+  const rows = getAutoRows();
+  const ps = document.getElementById('preview-auto');
+  if(!rows.length){ ps.style.display='none'; return; }
+  const budget = parseFloat(val('a-budget'))||10;
+  const bid = parseFloat(val('a-bid'))||0.75;
+  const startDate = val('a-startdate')||'20260508';
+  const isBulk = !!getBulkData('auto');
+  const sampleRows = isBulk ? rows.slice(0, PREVIEW_BULK_SAMPLE) : rows;
+  const {data} = buildAuto(sampleRows, budget, bid, startDate);
+  const counts = estimateCounts('auto', rows);
+  document.getElementById('a-cnt-c').textContent = counts.camps.toLocaleString();
+  document.getElementById('a-cnt-r').textContent = counts.totalRows.toLocaleString();
+  document.getElementById('preview-body-auto').innerHTML = data.slice(0,40).map(r=>{
+    const entity=r[1]||'', cid=r[3]||'', sku=r[16]||'';
+    return `<tr><td><span class="pill pill-entity">${entity}</span></td><td title="${cid}">${cid}</td><td>${sku}</td></tr>`;
+  }).join('');
+  ps.style.display='block';
+}
+
+function previewSb(){
+  const rows = getSbRows();
+  const ps = document.getElementById('preview-sb');
+  if(!rows.length){ ps.style.display='none'; return; }
+  const budget = parseFloat(val('sb-budget'))||20;
+  const bid = parseFloat(val('sb-bid'))||1.2;
+  const startDate = val('sb-startdate')||'20260508';
+  const isBulk = !!getBulkData('sb');
+  const sampleRows = isBulk ? rows.slice(0, PREVIEW_BULK_SAMPLE) : rows;
+  const {data} = buildSb(sampleRows, budget, bid, startDate);
+  const counts = estimateCounts('sb', rows);
+  document.getElementById('sb-cnt-c').textContent = counts.camps.toLocaleString();
+  document.getElementById('sb-cnt-r').textContent = counts.totalRows.toLocaleString();
+  document.getElementById('sb-cnt-k').textContent = counts.items.toLocaleString();
+  const mPill = {broad:'pill-br', phrase:'pill-ph', exact:'pill-ex'};
+  document.getElementById('preview-body-sb').innerHTML = data.slice(0,40).map(r=>{
+    const entity=r[1]||'', cid=r[9]||'', match=r[19]||'', kw=r[18]||r[23]||'', sku=r[24]||'';
+    return `<tr><td><span class="pill pill-entity">${entity}</span></td><td title="${cid}">${cid}</td><td>${match?`<span class="pill ${mPill[match]||''}">${match}</span>`:''}</td><td>${kw}</td><td>${sku}</td></tr>`;
+  }).join('');
+  ps.style.display='block';
+}
+
+function previewSd(){
+  const rows = getSdRows();
+  const ps = document.getElementById('preview-sd');
+  if(!rows.length){ ps.style.display='none'; return; }
+  const budget = parseFloat(val('sd-budget'))||15;
+  const bid = parseFloat(val('sd-bid'))||0.9;
+  const startDate = val('sd-startdate')||'20260508';
+  const isBulk = !!getBulkData('sd');
+  const sampleRows = isBulk ? rows.slice(0, PREVIEW_BULK_SAMPLE) : rows;
+  const {data} = buildSd(sampleRows, budget, bid, startDate);
+  const counts = estimateCounts('sd', rows);
+  document.getElementById('sd-cnt-c').textContent = counts.camps.toLocaleString();
+  document.getElementById('sd-cnt-r').textContent = counts.totalRows.toLocaleString();
+  document.getElementById('sd-cnt-t').textContent = counts.items.toLocaleString();
+  document.getElementById('preview-body-sd').innerHTML = data.slice(0,40).map(r=>{
+    const entity=r[1]||'', cid=r[8]||'', expr=r[18]||'', sku=r[15]||'';
+    return `<tr><td><span class="pill pill-entity">${entity}</span></td><td title="${cid}">${cid}</td><td>${expr?`<span class="pill pill-pt">${expr.replace(/asin="(.+?)"/,'$1')}</span>`:''}</td><td>${sku}</td></tr>`;
+  }).join('');
+  ps.style.display='block';
+}
+
+function previewDef(){
+  const rows = getDefRows();
+  const ps = document.getElementById('preview-def');
+  if(!rows.length){ ps.style.display='none'; return; }
+  const budget = parseFloat(val('def-budget'))||10;
+  const bid = parseFloat(val('def-bid'))||1.5;
+  const startDate = val('def-startdate')||'20260508';
+  const isBulk = !!getBulkData('def');
+  const sampleRows = isBulk ? rows.slice(0, PREVIEW_BULK_SAMPLE) : rows;
+  const {data} = buildDef(sampleRows, budget, bid, startDate);
+  const counts = estimateCounts('def', rows);
+  document.getElementById('def-cnt-c').textContent = counts.camps.toLocaleString();
+  document.getElementById('def-cnt-r').textContent = counts.totalRows.toLocaleString();
+  document.getElementById('def-cnt-t').textContent = counts.items.toLocaleString();
+  document.getElementById('preview-body-def').innerHTML = data.slice(0,40).map(r=>{
+    const entity=r[1]||'', cid=r[3]||'', kw=r[19]||'', sku=r[16]||'';
+    const pt = r[26]||'';
+    const ptDisplay = pt ? pt.replace(/asin="(.+?)"/,'$1') : '';
+    const isKw = entity === 'Keyword';
+    const isPt = entity === 'Product Targeting';
+    // Detect type from campaign name when it's a target row (PT data row alone can't distinguish PT vs CT)
+    let type = '', typePill = '';
+    if(isKw){ type = 'KW'; typePill = 'pill-ex'; }
+    else if(isPt){
+      // Look at the campaign name for a CT marker; default to PT
+      const cidUpper = cid.toUpperCase();
+      if(/\bCT\b/.test(cidUpper)){ type = 'CT'; typePill = 'pill-ct'; }
+      else { type = 'PT'; typePill = 'pill-pt'; }
+    }
+    return `<tr><td><span class="pill pill-entity">${entity}</span></td><td title="${cid}">${cid}</td><td>${type?`<span class="pill ${typePill}">${type}</span>`:''}</td><td>${kw||ptDisplay}</td><td>${sku}</td></tr>`;
+  }).join('');
+  ps.style.display='block';
+}
+
+function previewSpManualPt(){
+  const rows = getSpManualPtRows();
+  const ps = document.getElementById('preview-sp-manual-pt');
+  if(!rows.length){ ps.style.display='none'; return; }
+  const budget = parseFloat(val('spmpt-budget'))||10;
+  const bid = parseFloat(val('spmpt-bid'))||0.8;
+  const startDate = val('spmpt-startdate')||'20260508';
+  const isBulk = !!getBulkData('sp-manual-pt');
+  const sampleRows = isBulk ? rows.slice(0, PREVIEW_BULK_SAMPLE) : rows;
+  const {data} = buildSpManualPt(sampleRows, budget, bid, startDate);
+  const counts = estimateCounts('sp-manual-pt', rows);
+  document.getElementById('spmpt-cnt-c').textContent = counts.camps.toLocaleString();
+  document.getElementById('spmpt-cnt-r').textContent = counts.totalRows.toLocaleString();
+  document.getElementById('spmpt-cnt-t').textContent = counts.items.toLocaleString();
+  document.getElementById('preview-body-sp-manual-pt').innerHTML = data.slice(0,40).map(r=>{
+    const entity=r[1]||'', cid=r[3]||'', sku=r[16]||'';
+    const pt = r[26]||'';
+    const ptDisplay = pt ? pt.replace(/asin="(.+?)"/,'$1') : '';
+    return `<tr><td><span class="pill pill-entity">${entity}</span></td><td title="${cid}">${cid}</td><td>${ptDisplay?`<span class="pill pill-pt">${ptDisplay}</span>`:''}</td><td>${sku}</td></tr>`;
+  }).join('');
+  ps.style.display='block';
+}
+
+function previewSbPt(){
+  const rows = getSbPtRows();
+  const ps = document.getElementById('preview-sb-pt');
+  if(!rows.length){ ps.style.display='none'; return; }
+  const budget = parseFloat(val('sbpt-budget'))||20;
+  const bid = parseFloat(val('sbpt-bid'))||1.2;
+  const startDate = val('sbpt-startdate')||'20260508';
+  const isBulk = !!getBulkData('sb-pt');
+  const sampleRows = isBulk ? rows.slice(0, PREVIEW_BULK_SAMPLE) : rows;
+  const {data} = buildSbPt(sampleRows, budget, bid, startDate);
+  const counts = estimateCounts('sb-pt', rows);
+  document.getElementById('sbpt-cnt-c').textContent = counts.camps.toLocaleString();
+  document.getElementById('sbpt-cnt-r').textContent = counts.totalRows.toLocaleString();
+  document.getElementById('sbpt-cnt-t').textContent = counts.items.toLocaleString();
+  document.getElementById('preview-body-sb-pt').innerHTML = data.slice(0,40).map(r=>{
+    const entity=r[1]||'', cid=r[9]||'';
+    // SB PT: col 8 = Product Targeting Expression, col 23 = headline, col 24 = SKU
+    const expr = r[8]||'';
+    const exprDisplay = expr ? expr.replace(/asin="(.+?)"/,'$1') : (r[23]||'');
+    const sku = r[24]||'';
+    return `<tr><td><span class="pill pill-entity">${entity}</span></td><td title="${cid}">${cid}</td><td>${expr?`<span class="pill pill-pt">${exprDisplay}</span>`:exprDisplay}</td><td>${sku}</td></tr>`;
+  }).join('');
+  ps.style.display='block';
+}
+
+/* ========== GENERATE EXCEL ========== */
+function generate(tab){
+  if(tab === 'manual') return generateManual();
+  if(tab === 'auto') return generateAuto();
+  if(tab === 'sb') return generateSb();
+  if(tab === 'sd') return generateSd();
+  if(tab === 'def') return generateDef();
+  if(tab === 'sp-manual-pt') return generateSpManualPt();
+  if(tab === 'sb-pt') return generateSbPt();
+}
+
+function downloadSheet(headers, data, colw, sheetName, fileName){
+  // Warn for very large files
+  if(data.length > 30000){
+    if(!confirm(`This will generate a ${data.length.toLocaleString()}-row Excel file. It may take a few seconds. Continue?`)) return false;
+  }
+  const ws = XLSX.utils.aoa_to_sheet([headers,...data]);
+  ws['!cols'] = colw.map(w=>({wch:w}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  XLSX.writeFile(wb, fileName);
+  return true;
+}
+
+function generateManual(){
+  const rows = getManualRows();
+  if(!rows.length){ setStatus('manual','Add at least one SKU with keywords and a match type.','err'); return; }
+  const {data,campaigns} = buildManual(rows, parseFloat(val('m-budget'))||10, parseFloat(val('m-bid'))||0.8, val('m-startdate')||'20260508');
+  downloadSheet(SP_HEADERS, data, SP_COLW, 'Sponsored Products Campaigns', 'manual-campaigns.xlsx');
+  setStatus('manual', `✓ Downloaded — ${campaigns} campaigns, ${data.length} rows`, 'ok');
+}
+
+function generateAuto(){
+  const rows = getAutoRows();
+  if(!rows.length){ setStatus('auto','Add at least one SKU.','err'); return; }
+  const {data,campaigns} = buildAuto(rows, parseFloat(val('a-budget'))||10, parseFloat(val('a-bid'))||0.75, val('a-startdate')||'20260508');
+  downloadSheet(SP_HEADERS, data, SP_COLW, 'Sponsored Products Campaigns', 'auto-campaigns.xlsx');
+  setStatus('auto', `✓ Downloaded — ${campaigns} campaigns, ${data.length} rows`, 'ok');
+}
+
+function generateSb(){
+  const rows = getSbRows();
+  if(!rows.length){ setStatus('sb','Add at least one SB campaign with SKU, keywords, and a match type.','err'); return; }
+  // Warn if brand fields are missing
+  const missing = rows.filter(r => !r.brand || !r.headline || !r.landing);
+  const {data,campaigns} = buildSb(rows, parseFloat(val('sb-budget'))||20, parseFloat(val('sb-bid'))||1.2, val('sb-startdate')||'20260508');
+  downloadSheet(SB_HEADERS, data, SB_COLW, 'Sponsored Brands Campaigns', 'sb-campaigns.xlsx');
+  const warn = missing.length ? ` · ⚠ ${missing.length} SKU(s) missing brand fields — fill before upload` : '';
+  setStatus('sb', `✓ Downloaded — ${campaigns} campaigns, ${data.length} rows${warn}`, missing.length ? 'err' : 'ok');
+}
+
+function generateSd(){
+  const rows = getSdRows();
+  if(!rows.length){ setStatus('sd','Add at least one SD campaign with ASINs.','err'); return; }
+  const {data,campaigns} = buildSd(rows, parseFloat(val('sd-budget'))||15, parseFloat(val('sd-bid'))||0.9, val('sd-startdate')||'20260508');
+  downloadSheet(SD_HEADERS, data, SD_COLW, 'Sponsored Display Campaigns', 'sd-campaigns.xlsx');
+  setStatus('sd', `✓ Downloaded — ${campaigns} campaigns, ${data.length} rows`, 'ok');
+}
+
+function generateDef(){
+  const rows = getDefRows();
+  if(!rows.length){ setStatus('def','Add at least one defensive campaign.','err'); return; }
+  const {data,campaigns} = buildDef(rows, parseFloat(val('def-budget'))||10, parseFloat(val('def-bid'))||1.5, val('def-startdate')||'20260508');
+  downloadSheet(SP_HEADERS, data, SP_COLW, 'Defensive Campaigns', 'defensive-campaigns.xlsx');
+  setStatus('def', `✓ Downloaded — ${campaigns} campaigns, ${data.length} rows`, 'ok');
+}
+
+function generateSpManualPt(){
+  const rows = getSpManualPtRows();
+  if(!rows.length){ setStatus('sp-manual-pt','Add at least one SP Manual PT campaign with ASINs.','err'); return; }
+  const {data,campaigns} = buildSpManualPt(rows, parseFloat(val('spmpt-budget'))||10, parseFloat(val('spmpt-bid'))||0.8, val('spmpt-startdate')||'20260508');
+  downloadSheet(SP_HEADERS, data, SP_COLW, 'Sponsored Products Campaigns', 'sp-manual-pt-campaigns.xlsx');
+  setStatus('sp-manual-pt', `✓ Downloaded — ${campaigns} campaigns, ${data.length} rows`, 'ok');
+}
+
+function generateSbPt(){
+  const rows = getSbPtRows();
+  if(!rows.length){ setStatus('sb-pt','Add at least one SB PT campaign with ASINs.','err'); return; }
+  const missing = rows.filter(r => !r.brand || !r.headline || !r.landing);
+  const {data,campaigns} = buildSbPt(rows, parseFloat(val('sbpt-budget'))||20, parseFloat(val('sbpt-bid'))||1.2, val('sbpt-startdate')||'20260508');
+  downloadSheet(SB_HEADERS, data, SB_COLW, 'Sponsored Brands Campaigns', 'sb-pt-campaigns.xlsx');
+  const warn = missing.length ? ` · ⚠ ${missing.length} SKU(s) missing brand fields` : '';
+  setStatus('sb-pt', `✓ Downloaded — ${campaigns} campaigns, ${data.length} rows${warn}`, missing.length ? 'err' : 'ok');
+}
+
+function setStatus(tab, msg, type){
+  const el = document.getElementById('status-'+tab);
+  el.textContent = msg;
+  el.className = 'status '+(type||'');
+}
+
+/* ========== TEMPLATES & STRATEGY ========== */
+// Apply a campaign name template
+function applyTemplate(template, prefix, vars){
+  // vars: { match, sku, type, n, splits }
+  let name = template || '{prefix} {sku}';
+  name = name.replace(/{prefix}/g, prefix || '');
+  name = name.replace(/{match}/g, vars.match || '');
+  name = name.replace(/{type}/g, vars.type || '');
+  name = name.replace(/{sku}/g, vars.sku || '');
+  // {n}: chunk number when split, empty otherwise
+  // {n_space}: ' N' when split, empty otherwise (legacy support)
+  if(vars.splits > 1){
+    name = name.replace(/{n_space}/g, ' ' + vars.n);
+    name = name.replace(/{n}/g, vars.n);
+  } else {
+    name = name.replace(/{n_space}/g, '');
+    name = name.replace(/{n}/g, '');
+  }
+  // Collapse multiple spaces (in case {n} was empty between two spaces) and trim
+  return name.replace(/\s+/g, ' ').trim();
+}
+
+function renderTemplatePreview(tab){
+  const cfg = {
+    manual: { tplId: 'm-template', prefId: 'm-prefix', pvId: 'm-template-pv', vars: { match: 'BR', sku: 'KLI13039', n: 1, splits: 2 } },
+    auto:   { tplId: 'a-template', prefId: 'a-prefix', pvId: 'a-template-pv', vars: { sku: 'KLI13039', n: 1, splits: 1 } },
+    sb:     { tplId: 'sb-template', prefId: 'sb-prefix', pvId: 'sb-template-pv', vars: { match: 'BR', sku: 'KLI13039', n: 1, splits: 2 } },
+    sd:     { tplId: 'sd-template', prefId: 'sd-prefix', pvId: 'sd-template-pv', vars: { sku: 'KLI13039', n: 1, splits: 2 } },
+    def:    { tplId: 'def-template', prefId: 'def-prefix', pvId: 'def-template-pv', vars: { type: 'KW', sku: 'KLI13039', n: 1, splits: 1 } },
+    'sp-manual-pt': { tplId: 'spmpt-template', prefId: 'spmpt-prefix', pvId: 'spmpt-template-pv', vars: { sku: 'KLI13039', n: 1, splits: 2 } },
+    'sb-pt': { tplId: 'sbpt-template', prefId: 'sbpt-prefix', pvId: 'sbpt-template-pv', vars: { sku: 'KLI13039', n: 1, splits: 2 } }
+  }[tab];
+  if(!cfg) return;
+  const tpl = val(cfg.tplId);
+  const pref = val(cfg.prefId);
+  const name = applyTemplate(tpl, pref, cfg.vars);
+  const el = document.getElementById(cfg.pvId);
+  if(el) el.textContent = name || '(empty)';
+}
+
+function insertToken(inputId, token){
+  const el = document.getElementById(inputId);
+  if(!el) return;
+  const start = el.selectionStart ?? el.value.length;
+  const end = el.selectionEnd ?? el.value.length;
+  const cur = el.value;
+  el.value = cur.slice(0, start) + token + cur.slice(end);
+  el.focus();
+  el.selectionStart = el.selectionEnd = start + token.length;
+  // Trigger save/preview manually since programmatic value-change skips oninput
+  save();
+  const idMap = {
+    'm-template': 'manual',
+    'a-template': 'auto',
+    'sb-template': 'sb',
+    'sd-template': 'sd',
+    'def-template': 'def',
+    'spmpt-template': 'sp-manual-pt',
+    'sbpt-template': 'sb-pt'
+  };
+  const tab = idMap[inputId];
+  if(tab){ updatePreview(tab); renderTemplatePreview(tab); }
+}
+
+function toggleAdvanced(tab, btn){
+  const panel = document.getElementById(tab + '-advanced');
+  if(!panel) return;
+  panel.classList.toggle('open');
+  btn.classList.toggle('open');
+}
+
+// Get the tab-level config (for use in generate/build)
+function getTabConfig(tab){
+  const prefixMap = { manual: 'm-prefix', auto: 'a-prefix', sb: 'sb-prefix', sd: 'sd-prefix', def: 'def-prefix', 'sp-manual-pt': 'spmpt-prefix', 'sb-pt': 'sbpt-prefix' };
+  const tplMap = { manual: 'm-template', auto: 'a-template', sb: 'sb-template', sd: 'sd-template', def: 'def-template', 'sp-manual-pt': 'spmpt-template', 'sb-pt': 'sbpt-template' };
+  const stratMap = { manual: 'm-strategy', auto: 'a-strategy', sb: 'sb-strategy', sd: 'sd-strategy', def: 'def-strategy', 'sp-manual-pt': 'spmpt-strategy', 'sb-pt': 'sbpt-strategy' };
+  const topMap = { manual: 'm-pl-top', auto: 'a-pl-top', def: 'def-pl-top', 'sp-manual-pt': 'spmpt-pl-top' };
+  const prodMap = { manual: 'm-pl-product', auto: 'a-pl-product', def: 'def-pl-product', 'sp-manual-pt': 'spmpt-pl-product' };
+  return {
+    prefix: val(prefixMap[tab]) || '',
+    template: val(tplMap[tab]) || '{prefix} {sku}',
+    strategy: val(stratMap[tab]) || 'Fixed bid',
+    placementTop: topMap[tab] ? (parseFloat(val(topMap[tab])) || 0) : 0,
+    placementProduct: prodMap[tab] ? (parseFloat(val(prodMap[tab])) || 0) : 0
+  };
+}
+
+// Get per-row strategy (returns null if "inherit", else the value)
+function getRowStrategy(row){
+  const sel = row.querySelector('.row-strategy-select');
+  if(!sel) return null;
+  const v = sel.value;
+  return v === '__inherit' ? null : v;
+}
+
+/* ========== SAVE / LOAD ========== */
+function captureBulkOrRows(tab){
+  const container = document.getElementById('rows-' + tab);
+  if(container && container.dataset.bulkData){
+    return {
+      _bulk: true,
+      groups: JSON.parse(container.dataset.bulkData),
+      matches: JSON.parse(container.dataset.matches || '["EX"]'),
+      defType: container.dataset.defType || 'KW'
+    };
+  }
+  return null;
+}
+
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{
+    const bulkManual = captureBulkOrRows('manual');
+    const bulkAuto = captureBulkOrRows('auto');
+    const bulkSb = captureBulkOrRows('sb');
+    const bulkSd = captureBulkOrRows('sd');
+    const bulkDef = captureBulkOrRows('def');
+    const bulkSpManualPt = captureBulkOrRows('sp-manual-pt');
+    const bulkSbPt = captureBulkOrRows('sb-pt');
+    const data = {
+      tab: currentTab,
+      manual: {
+        budget: val('m-budget'), bid: val('m-bid'), startdate: val('m-startdate'),
+        strategy: val('m-strategy'), prefix: val('m-prefix'), template: val('m-template'),
+        plTop: val('m-pl-top'), plProduct: val('m-pl-product'),
+        bulk: bulkManual,
+        rows: bulkManual ? [] : Array.from(document.querySelectorAll('#rows-manual .sku-row')).map(row => {
+          const matches = [];
+          row.querySelectorAll('.match-btn').forEach(b=>{
+            if(b.classList.contains('active-br')) matches.push('BR');
+            if(b.classList.contains('active-ph')) matches.push('PH');
+            if(b.classList.contains('active-ex')) matches.push('EX');
+          });
+          const sel = row.querySelector('.row-strategy-select');
+          return {
+            sku: row.querySelector('input[type=text]').value,
+            keywords: row.querySelector('textarea').value,
+            matches,
+            rowStrategy: sel && sel.value !== '__inherit' ? sel.value : ''
+          };
+        })
+      },
+      auto: {
+        budget: val('a-budget'), bid: val('a-bid'), startdate: val('a-startdate'),
+        strategy: val('a-strategy'), prefix: val('a-prefix'), template: val('a-template'),
+        plTop: val('a-pl-top'), plProduct: val('a-pl-product'),
+        bulk: bulkAuto,
+        rows: bulkAuto ? [] : Array.from(document.querySelectorAll('#rows-auto .sku-row')).map(row => {
+          const sel = row.querySelector('.row-strategy-select');
+          return {
+            sku: row.querySelector('input[type=text]').value,
+            rowStrategy: sel && sel.value !== '__inherit' ? sel.value : ''
+          };
+        })
+      },
+      sb: {
+        budget: val('sb-budget'), bid: val('sb-bid'), startdate: val('sb-startdate'),
+        strategy: val('sb-strategy'), prefix: val('sb-prefix'), template: val('sb-template'),
+        bulk: bulkSb,
+        rows: bulkSb ? [] : Array.from(document.querySelectorAll('#rows-sb .sku-row')).map(row => {
+          const matches = [];
+          row.querySelectorAll('.match-btn').forEach(b=>{
+            if(b.classList.contains('active-br')) matches.push('BR');
+            if(b.classList.contains('active-ph')) matches.push('PH');
+            if(b.classList.contains('active-ex')) matches.push('EX');
+          });
+          const sel = row.querySelector('.row-strategy-select');
+          return {
+            sku: row.querySelector('.sb-sku').value,
+            keywords: row.querySelector('.sb-kws').value,
+            matches,
+            brand: row.querySelector('.sb-brand').value,
+            headline: row.querySelector('.sb-headline').value,
+            landing: row.querySelector('.sb-landing').value,
+            rowStrategy: sel && sel.value !== '__inherit' ? sel.value : ''
+          };
+        })
+      },
+      sd: {
+        budget: val('sd-budget'), bid: val('sd-bid'), startdate: val('sd-startdate'),
+        strategy: val('sd-strategy'), prefix: val('sd-prefix'), template: val('sd-template'),
+        bulk: bulkSd,
+        rows: bulkSd ? [] : Array.from(document.querySelectorAll('#rows-sd .sku-row')).map(row => {
+          const sel = row.querySelector('.row-strategy-select');
+          return {
+            sku: row.querySelector('input[type=text]').value,
+            asins: row.querySelector('textarea').value,
+            rowStrategy: sel && sel.value !== '__inherit' ? sel.value : ''
+          };
+        })
+      },
+      def: {
+        budget: val('def-budget'), bid: val('def-bid'), startdate: val('def-startdate'),
+        strategy: val('def-strategy'), prefix: val('def-prefix'), template: val('def-template'),
+        plTop: val('def-pl-top'), plProduct: val('def-pl-product'),
+        bulk: bulkDef,
+        rows: bulkDef ? [] : Array.from(document.querySelectorAll('#rows-def .sku-row')).map(row => {
+          const activeBtn = row.querySelector('.deftype-btn.active');
+          let defType = 'KW';
+          if(activeBtn){
+            if(activeBtn.classList.contains('def-pt')) defType = 'PT';
+            else if(activeBtn.classList.contains('def-ct')) defType = 'CT';
+          }
+          const sel = row.querySelector('.row-strategy-select');
+          const bidEl = row.querySelector('.row-bid-override');
+          return {
+            sku: row.querySelector('input[type=text]').value,
+            targets: row.querySelector('textarea').value,
+            defType,
+            rowStrategy: sel && sel.value !== '__inherit' ? sel.value : '',
+            rowBid: bidEl ? bidEl.value : ''
+          };
+        })
+      },
+      'sp-manual-pt': {
+        budget: val('spmpt-budget'), bid: val('spmpt-bid'), startdate: val('spmpt-startdate'),
+        strategy: val('spmpt-strategy'), prefix: val('spmpt-prefix'), template: val('spmpt-template'),
+        plTop: val('spmpt-pl-top'), plProduct: val('spmpt-pl-product'),
+        bulk: bulkSpManualPt,
+        rows: bulkSpManualPt ? [] : Array.from(document.querySelectorAll('#rows-sp-manual-pt .sku-row')).map(row => {
+          const sel = row.querySelector('.row-strategy-select');
+          const bidEl = row.querySelector('.row-bid-override');
+          return {
+            sku: row.querySelector('input[type=text]').value,
+            asins: row.querySelector('textarea').value,
+            rowStrategy: sel && sel.value !== '__inherit' ? sel.value : '',
+            rowBid: bidEl ? bidEl.value : ''
+          };
+        })
+      },
+      'sb-pt': {
+        budget: val('sbpt-budget'), bid: val('sbpt-bid'), startdate: val('sbpt-startdate'),
+        strategy: val('sbpt-strategy'), prefix: val('sbpt-prefix'), template: val('sbpt-template'),
+        bulk: bulkSbPt,
+        rows: bulkSbPt ? [] : Array.from(document.querySelectorAll('#rows-sb-pt .sku-row')).map(row => {
+          const sel = row.querySelector('.row-strategy-select');
+          const bidEl = row.querySelector('.row-bid-override');
+          return {
+            sku: row.querySelector('.sbpt-sku').value,
+            asins: row.querySelector('.sbpt-asins').value,
+            brand: row.querySelector('.sbpt-brand').value,
+            headline: row.querySelector('.sbpt-headline').value,
+            landing: row.querySelector('.sbpt-landing').value,
+            rowStrategy: sel && sel.value !== '__inherit' ? sel.value : '',
+            rowBid: bidEl ? bidEl.value : ''
+          };
+        })
+      }
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch(e){
+      console.warn('localStorage quota exceeded — saving without rows', e);
+    }
+    const badge = document.getElementById('saved-badge');
+    badge.classList.add('show');
+    setTimeout(()=>badge.classList.remove('show'), 2000);
+  }, 600);
+}
+
+function restoreBulk(tab, bulk){
+  if(!bulk || !bulk._bulk) return false;
+  const container = document.getElementById('rows-' + tab);
+  if(!container) return false;
+  container.dataset.bulkData = JSON.stringify(bulk.groups);
+  container.dataset.matches = JSON.stringify(bulk.matches || ['EX']);
+  container.dataset.defType = bulk.defType || 'KW';
+  // Show compact summary
+  importState.matches = bulk.matches || ['EX'];
+  importState.defType = bulk.defType || 'KW';
+  showCompactSummary(tab, bulk.groups);
+  return true;
+}
+
+function load(){
+  try {
+    // Try v2 first
+    let raw = localStorage.getItem(STORAGE_KEY);
+    let v1Migrated = false;
+    if(!raw){
+      // Migrate from v1 (old single-tab version)
+      const v1 = localStorage.getItem('campaign_builder_v1');
+      if(v1){
+        const d = JSON.parse(v1);
+        if(d.budget) document.getElementById('m-budget').value = d.budget;
+        if(d.bid) document.getElementById('m-bid').value = d.bid;
+        if(d.startdate) document.getElementById('m-startdate').value = d.startdate;
+        if(d.rows) d.rows.forEach(r => addManualRow(r.sku||'', r.keywords||'', r.matches||['EX'], true));
+        v1Migrated = true;
+      }
+      if(!v1Migrated) return false;
+    } else {
+      const d = JSON.parse(raw);
+      const setVal = (id, v) => { const el = document.getElementById(id); if(el && v !== undefined && v !== null) el.value = v; };
+      if(d.manual){
+        setVal('m-budget', d.manual.budget);
+        setVal('m-bid', d.manual.bid);
+        setVal('m-startdate', d.manual.startdate);
+        setVal('m-strategy', d.manual.strategy);
+        setVal('m-prefix', d.manual.prefix);
+        setVal('m-template', d.manual.template);
+        setVal('m-pl-top', d.manual.plTop);
+        setVal('m-pl-product', d.manual.plProduct);
+        if(d.manual.bulk && d.manual.bulk._bulk){
+          restoreBulk('manual', d.manual.bulk);
+        } else if(d.manual.rows){
+          d.manual.rows.forEach(r => addManualRow(r.sku||'', r.keywords||'', r.matches||['EX'], r.rowStrategy||'', true));
+        }
+      }
+      if(d.auto){
+        setVal('a-budget', d.auto.budget);
+        setVal('a-bid', d.auto.bid);
+        setVal('a-startdate', d.auto.startdate);
+        setVal('a-strategy', d.auto.strategy);
+        setVal('a-prefix', d.auto.prefix);
+        setVal('a-template', d.auto.template);
+        setVal('a-pl-top', d.auto.plTop);
+        setVal('a-pl-product', d.auto.plProduct);
+        if(d.auto.bulk && d.auto.bulk._bulk){
+          restoreBulk('auto', d.auto.bulk);
+        } else if(d.auto.rows){
+          d.auto.rows.forEach(r => addAutoRow(r.sku||'', r.rowStrategy||'', true));
+        }
+      }
+      if(d.sb){
+        setVal('sb-budget', d.sb.budget);
+        setVal('sb-bid', d.sb.bid);
+        setVal('sb-startdate', d.sb.startdate);
+        setVal('sb-strategy', d.sb.strategy);
+        setVal('sb-prefix', d.sb.prefix);
+        setVal('sb-template', d.sb.template);
+        if(d.sb.bulk && d.sb.bulk._bulk){
+          restoreBulk('sb', d.sb.bulk);
+        } else if(d.sb.rows){
+          d.sb.rows.forEach(r => addSbRow(r.sku||'', r.keywords||'', r.matches||['EX'], r.brand||'', r.headline||'', r.landing||'', r.rowStrategy||'', true));
+        }
+      }
+      if(d.sd){
+        setVal('sd-budget', d.sd.budget);
+        setVal('sd-bid', d.sd.bid);
+        setVal('sd-startdate', d.sd.startdate);
+        setVal('sd-strategy', d.sd.strategy);
+        setVal('sd-prefix', d.sd.prefix);
+        setVal('sd-template', d.sd.template);
+        if(d.sd.bulk && d.sd.bulk._bulk){
+          restoreBulk('sd', d.sd.bulk);
+        } else if(d.sd.rows){
+          d.sd.rows.forEach(r => addSdRow(r.sku||'', r.asins||'', r.rowStrategy||'', true));
+        }
+      }
+      if(d.def){
+        setVal('def-budget', d.def.budget);
+        setVal('def-bid', d.def.bid);
+        setVal('def-startdate', d.def.startdate);
+        setVal('def-strategy', d.def.strategy);
+        setVal('def-prefix', d.def.prefix);
+        setVal('def-template', d.def.template);
+        setVal('def-pl-top', d.def.plTop);
+        setVal('def-pl-product', d.def.plProduct);
+        if(d.def.bulk && d.def.bulk._bulk){
+          restoreBulk('def', d.def.bulk);
+        } else if(d.def.rows){
+          d.def.rows.forEach(r => addDefRow(r.sku||'', r.targets||'', r.defType||'KW', r.rowStrategy||'', r.rowBid||'', true));
+        }
+      }
+      const spmpt = d['sp-manual-pt'];
+      if(spmpt){
+        setVal('spmpt-budget', spmpt.budget);
+        setVal('spmpt-bid', spmpt.bid);
+        setVal('spmpt-startdate', spmpt.startdate);
+        setVal('spmpt-strategy', spmpt.strategy);
+        setVal('spmpt-prefix', spmpt.prefix);
+        setVal('spmpt-template', spmpt.template);
+        setVal('spmpt-pl-top', spmpt.plTop);
+        setVal('spmpt-pl-product', spmpt.plProduct);
+        if(spmpt.bulk && spmpt.bulk._bulk){
+          restoreBulk('sp-manual-pt', spmpt.bulk);
+        } else if(spmpt.rows){
+          spmpt.rows.forEach(r => addSpManualPtRow(r.sku||'', r.asins||'', r.rowStrategy||'', r.rowBid||'', true));
+        }
+      }
+      const sbpt = d['sb-pt'];
+      if(sbpt){
+        setVal('sbpt-budget', sbpt.budget);
+        setVal('sbpt-bid', sbpt.bid);
+        setVal('sbpt-startdate', sbpt.startdate);
+        setVal('sbpt-strategy', sbpt.strategy);
+        setVal('sbpt-prefix', sbpt.prefix);
+        setVal('sbpt-template', sbpt.template);
+        if(sbpt.bulk && sbpt.bulk._bulk){
+          restoreBulk('sb-pt', sbpt.bulk);
+        } else if(sbpt.rows){
+          sbpt.rows.forEach(r => addSbPtRow(r.sku||'', r.asins||'', r.brand||'', r.headline||'', r.landing||'', r.rowStrategy||'', r.rowBid||'', true));
+        }
+      }
+      if(d.tab) switchTab(d.tab);
+    }
+    return true;
+  } catch(e){ console.error('load error', e); }
+  return false;
+}
+
+/* ========== BULK IMPORT ========== */
+// State for the import modal
+let importState = {
+  tab: null,           // which tab we're importing to
+  parsed: [],          // [{sku, keywords:[]}]
+  warnings: [],        // [{sku, reason, count}]
+  matches: ['EX'],     // default match types
+  defType: 'KW',       // for defensive
+  skipSuspicious: true // user choice
+};
+
+const TAB_LABELS = {
+  manual: {
+    title: 'Bulk import — Manual (KW)', items: 'Keywords', needMatch: true, needDef: false,
+    columns: ['SKU', 'Keyword Text'],
+    example: [['KLI13039', 'nissan murano radiator'], ['KLI13039', '2012 nissan murano radiator'], ['CA_KLI2423', '2013 gmc sierra radiator']],
+    notes: 'Same SKU can repeat on multiple rows — keywords will be grouped together. Duplicate keywords for the same SKU are removed automatically.',
+    after: null
+  },
+  auto: {
+    title: 'Bulk import — Auto', items: 'SKUs', needMatch: false, needDef: false,
+    columns: ['SKU'],
+    example: [['KLI13039'], ['CA_KLI2423'], ['KLI2334']],
+    notes: 'Auto campaigns don\'t need keywords — Amazon handles targeting. If your file has extra columns, they\'re ignored. Duplicate SKUs are merged into a single campaign each.',
+    after: null
+  },
+  sb: {
+    title: 'Bulk import — Sponsored Brands (KW)', items: 'Keywords', needMatch: true, needDef: false,
+    columns: ['SKU', 'Keyword Text'],
+    example: [['KLI13039', 'nissan murano radiator'], ['KLI13039', 'oem nissan radiator'], ['CA_KLI2423', 'gmc sierra radiator']],
+    notes: 'Same SKU repeats per keyword. Keywords are grouped per SKU and split into campaigns of 10.',
+    after: 'Brand name, creative headline (≤50 chars), and landing page URL must be filled per SKU after import. Without them, the bulk file will not upload to Amazon Ads.'
+  },
+  sd: {
+    title: 'Bulk import — Sponsored Display', items: 'ASINs', needMatch: false, needDef: false,
+    columns: ['SKU', 'Target ASIN'],
+    example: [['KLI13039', 'B08XYZ1234'], ['KLI13039', 'B07ABC5678'], ['CA_KLI2423', 'B09QRS1010']],
+    notes: 'ASINs must be in Amazon\'s 10-character format starting with B0. Each SKU\'s ASINs are auto-split into campaigns of 10.',
+    after: null
+  },
+  def: {
+    title: 'Bulk import — Defensive', items: 'Targets', needMatch: false, needDef: true,
+    columns: ['SKU', 'Keyword or ASIN'],
+    example: [['KLI13039', 'my brand radiator'], ['KLI13039', 'my brand'], ['KLI13039', 'B0COMP1234']],
+    notes: 'Use one defense type per import (KW / PT / CT). Mix them by running separate imports for each type — they become separate campaigns automatically.',
+    after: null
+  },
+  'sp-manual-pt': {
+    title: 'Bulk import — SP Manual → Product targeting', items: 'ASINs', needMatch: false, needDef: false,
+    columns: ['SKU', 'Target ASIN'],
+    example: [['KLI13039', 'B08XYZ1234'], ['KLI13039', 'B07ABC5678'], ['CA_KLI2423', 'B09QRS1010']],
+    notes: 'ASINs in 10-character B0 format. Each SKU\'s ASINs auto-split into campaigns of 10.',
+    after: null
+  },
+  'sb-pt': {
+    title: 'Bulk import — SB Product targeting', items: 'ASINs', needMatch: false, needDef: false,
+    columns: ['SKU', 'Target ASIN'],
+    example: [['KLI13039', 'B08XYZ1234'], ['KLI13039', 'B07ABC5678'], ['CA_KLI2423', 'B09QRS1010']],
+    notes: 'ASINs in 10-character B0 format. Auto-split at 10 per campaign.',
+    after: 'Brand name, creative headline (≤50 chars), and landing page URL must be filled per SKU after import.'
+  }
+};
+
+function renderRequirementsPanel(tab){
+  const cfg = TAB_LABELS[tab];
+  if(!cfg) return;
+  const cols = cfg.columns;
+  const headerRow = cols.map(c => `<div class="req-cell">${esc(c)}</div>`).join('');
+  const exampleRows = cfg.example.map(row =>
+    `<div class="req-table-row">${row.map(c => `<div class="req-cell">${esc(String(c))}</div>`).join('')}</div>`
+  ).join('');
+  const afterBlock = cfg.after ? `
+    <div class="req-after">
+      <div class="req-after-title">
+        <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Required after import
+      </div>
+      ${cfg.after}
+    </div>` : '';
+  document.getElementById('import-requirements').innerHTML = `
+    <h5>
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg>
+      File format requirements
+    </h5>
+    <div class="req-row">
+      <div class="req-label">Required columns (in order)</div>
+      <div class="req-value">${cols.map(c => `<code>${esc(c)}</code>`).join(' &nbsp; ')}</div>
+    </div>
+    <div class="req-row">
+      <div class="req-label">Example rows</div>
+      <div class="req-table">
+        <div class="req-table-row head">${headerRow}</div>
+        ${exampleRows}
+      </div>
+    </div>
+    <div class="req-row">
+      <div class="req-label">Notes</div>
+      <div class="req-value">${cfg.notes}</div>
+    </div>
+    ${afterBlock}
+    <div class="req-actions">
+      <button class="req-download" onclick="downloadSampleTemplate('${tab}')">
+        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download sample template
+      </button>
+    </div>`;
+}
+
+// Download a ready-to-fill sample template per tab
+function downloadSampleTemplate(tab){
+  const cfg = TAB_LABELS[tab];
+  if(!cfg) return;
+  const data = [cfg.columns, ...cfg.example];
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  // Set column widths
+  ws['!cols'] = cfg.columns.map(c => ({ wch: Math.max(14, c.length + 4) }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Bulk Import Template');
+  const fileName = `sample-${tab.replace(/\s+/g,'-')}-template.xlsx`;
+  XLSX.writeFile(wb, fileName);
+}
+
+function openImport(tab){
+  importState = { tab, parsed: [], warnings: [], matches: ['EX'], defType: 'KW', skipSuspicious: true };
+  const cfg = TAB_LABELS[tab];
+  document.getElementById('import-title').textContent = cfg.title;
+  document.getElementById('import-sub').textContent = `Importing into the ${tab.toUpperCase()} tab · existing rows will be replaced`;
+  renderRequirementsPanel(tab);
+  document.getElementById('match-select-block').style.display = cfg.needMatch ? 'block' : 'none';
+  document.getElementById('def-type-block').style.display = cfg.needDef ? 'block' : 'none';
+  document.getElementById('ps-items-lbl').textContent = cfg.items;
+  // Reset modal fields
+  document.getElementById('file-input').value = '';
+  document.getElementById('file-drop-text').textContent = 'Click to choose or drop a file here';
+  document.getElementById('paste-area').value = '';
+  document.getElementById('preview-block').style.display = 'none';
+  document.getElementById('warn-box').style.display = 'none';
+  document.getElementById('import-confirm').disabled = true;
+  // Reset match pills to default (EX only)
+  document.querySelectorAll('#match-select-block .match-pill').forEach(p => {
+    p.classList.remove('on-br','on-ph','on-ex');
+    if(p.dataset.m === 'EX'){ p.classList.add('on-ex'); }
+  });
+  // Reset def-type pills (KW default)
+  document.querySelectorAll('#def-type-block .match-pill').forEach(p => {
+    p.classList.remove('on-br','on-ph','on-ex');
+    if(p.dataset.deft === 'KW'){ p.classList.add('on-ex'); }
+  });
+  document.getElementById('import-modal').classList.add('show');
+}
+
+function closeImport(){
+  document.getElementById('import-modal').classList.remove('show');
+}
+
+function toggleImportMatch(el){
+  const m = el.dataset.m;
+  const cls = m === 'BR' ? 'on-br' : m === 'PH' ? 'on-ph' : 'on-ex';
+  el.classList.toggle(cls);
+  importState.matches = [];
+  document.querySelectorAll('#match-select-block .match-pill').forEach(p => {
+    if(p.classList.contains('on-br') || p.classList.contains('on-ph') || p.classList.contains('on-ex')){
+      importState.matches.push(p.dataset.m);
+    }
+  });
+  refreshImportPreview();
+}
+
+function setImportDefType(el, type){
+  importState.defType = type;
+  document.querySelectorAll('#def-type-block .match-pill').forEach(p => p.classList.remove('on-br','on-ph','on-ex'));
+  // Color: KW = purple (on-ex), PT = green (on-ph), CT = blue (on-br)
+  const cls = type === 'KW' ? 'on-ex' : (type === 'PT' ? 'on-ph' : 'on-br');
+  el.classList.add(cls);
+  refreshImportPreview();
+}
+
+function setSkipSuspicious(skip){
+  importState.skipSuspicious = skip;
+  document.getElementById('skip-btn').style.opacity = skip ? '1' : '0.5';
+  document.getElementById('keep-btn').style.opacity = skip ? '0.5' : '1';
+  refreshImportPreview();
+}
+
+// Parse from paste OR file → returns array of rows [[col1, col2], ...]
+function parseTextRows(text){
+  if(!text) return [];
+  const lines = text.split(/\r?\n/).map(l => l.replace(/\t/g, '\t').trimEnd()).filter(l => l.trim());
+  return lines.map(l => {
+    // Detect separator — tab > comma > 2+ spaces
+    if(l.includes('\t')) return l.split('\t').map(s => s.trim());
+    if(l.includes(',')) return l.split(',').map(s => s.trim().replace(/^"(.*)"$/, '$1'));
+    return [l.trim()];
+  });
+}
+
+// Take raw rows → group by SKU; detect headers and skip
+function groupRowsBySKU(rows, tab){
+  if(!rows.length) return { groups: [], warnings: [] };
+  // Detect header row: check if first row's first cell is a known header keyword
+  const headerWords = ['sku','keyword','keyword text','asin','target','product targeting','match'];
+  const firstCell = String(rows[0][0]||'').toLowerCase().trim();
+  let start = 0;
+  if(headerWords.some(h => firstCell === h || firstCell.includes(h))) start = 1;
+
+  const map = new Map();
+  const warnings = [];
+  const isAuto = tab === 'auto';
+
+  for(let i = start; i < rows.length; i++){
+    const row = rows[i];
+    const sku = String(row[0]||'').trim();
+    const item = isAuto ? '' : String(row[1]||'').trim();
+    if(!sku) continue;
+    if(!isAuto && !item) continue;
+
+    if(!map.has(sku)) map.set(sku, []);
+    if(isAuto){
+      // Auto: just collect unique SKUs (no items)
+      if(map.get(sku).length === 0) map.get(sku).push('');
+    } else {
+      // Dedupe items per SKU
+      if(!map.get(sku).includes(item)) map.get(sku).push(item);
+    }
+  }
+
+  // Validate SKUs and collect warnings
+  const groups = [];
+  for(const [sku, items] of map.entries()){
+    let warned = false;
+    const reasons = [];
+    if(/\s/.test(sku)) reasons.push('contains spaces');
+    if(sku.length > 50) reasons.push('very long');
+    if(sku.length < 3) reasons.push('very short');
+    if(/[<>"\\\/\|\?\*]/.test(sku)) reasons.push('special chars');
+    if(reasons.length){
+      warnings.push({ sku, reasons, count: isAuto ? 1 : items.length });
+      warned = true;
+    }
+    groups.push({ sku, items: isAuto ? [] : items, suspicious: warned });
+  }
+  return { groups, warnings };
+}
+
+function refreshImportPreview(){
+  const tab = importState.tab;
+  if(!tab) return;
+  const cfg = TAB_LABELS[tab];
+  const groups = importState.skipSuspicious
+    ? importState.parsed.filter(g => !g.suspicious)
+    : importState.parsed;
+
+  if(!groups.length){
+    document.getElementById('preview-block').style.display = 'none';
+    document.getElementById('import-confirm').disabled = true;
+    return;
+  }
+
+  // Calculate campaign + row counts
+  let totalItems = 0, totalCamps = 0, totalRows = 0;
+  groups.forEach(g => {
+    const itemCount = g.items.length;
+    totalItems += itemCount;
+    if(tab === 'auto'){
+      totalCamps += 1;
+      totalRows += 3;
+    } else if(tab === 'manual' || tab === 'sb'){
+      const chunks = Math.max(1, Math.ceil(itemCount / 10));
+      const camps = chunks * importState.matches.length;
+      totalCamps += camps;
+      // each camp: 3 entity rows + items in this chunk
+      // total rows = camps*3 + itemCount * matches (each kw row repeats per match type)
+      totalRows += camps * 3 + itemCount * importState.matches.length;
+    } else if(tab === 'sd'){
+      const chunks = Math.max(1, Math.ceil(itemCount / 10));
+      totalCamps += chunks;
+      totalRows += chunks * 3 + itemCount;
+    } else if(tab === 'def'){
+      const chunks = Math.max(1, Math.ceil(itemCount / 10));
+      totalCamps += chunks;
+      totalRows += chunks * 3 + itemCount;
+    }
+  });
+
+  document.getElementById('ps-skus').textContent = groups.length.toLocaleString();
+  document.getElementById('ps-items').textContent = totalItems.toLocaleString();
+  document.getElementById('ps-camps').textContent = totalCamps.toLocaleString();
+  document.getElementById('ps-rows').textContent = totalRows.toLocaleString();
+  document.getElementById('preview-block').style.display = 'block';
+
+  // Warnings
+  const wbox = document.getElementById('warn-box');
+  if(importState.warnings.length){
+    wbox.style.display = 'block';
+    document.getElementById('warn-count').textContent =
+      `${importState.warnings.length} suspicious SKU${importState.warnings.length===1?'':'s'} — ${importState.skipSuspicious ? 'will be skipped' : 'will be imported'}`;
+    const top = importState.warnings.slice(0, 20).map(w =>
+      `<div><code>${esc(w.sku)}</code> · ${w.reasons.join(', ')} (${w.count} items)</div>`
+    ).join('');
+    const more = importState.warnings.length > 20 ? `<div style="margin-top:6px;font-style:italic">…and ${importState.warnings.length-20} more</div>` : '';
+    document.getElementById('warn-list').innerHTML = top + more;
+    document.getElementById('skip-btn').style.opacity = importState.skipSuspicious ? '1' : '0.5';
+    document.getElementById('keep-btn').style.opacity = importState.skipSuspicious ? '0.5' : '1';
+  } else {
+    wbox.style.display = 'none';
+  }
+
+  // Enable confirm button only when match types are valid (for manual/sb)
+  const matchOk = !cfg.needMatch || importState.matches.length > 0;
+  document.getElementById('import-confirm').disabled = !matchOk || groups.length === 0;
+}
+
+async function handleFileImport(file){
+  if(!file) return;
+  document.getElementById('file-drop-text').innerHTML = `<span class="file-name">${esc(file.name)}</span> · reading…`;
+  try {
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type: 'array' });
+    // Use the first sheet
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+    // Convert to rows of strings
+    const rows = aoa.map(r => r.map(c => String(c).trim()));
+    processImportRows(rows);
+    document.getElementById('file-drop-text').innerHTML = `<span class="file-name">${esc(file.name)}</span> · ${importState.parsed.length} SKUs parsed`;
+  } catch(e){
+    document.getElementById('file-drop-text').textContent = 'Failed to read file: ' + e.message;
+  }
+}
+
+function handlePasteImport(){
+  const text = document.getElementById('paste-area').value;
+  if(!text.trim()){ document.getElementById('preview-block').style.display = 'none'; document.getElementById('import-confirm').disabled = true; return; }
+  const rows = parseTextRows(text);
+  processImportRows(rows);
+}
+
+function processImportRows(rows){
+  const { groups, warnings } = groupRowsBySKU(rows, importState.tab);
+  importState.parsed = groups;
+  importState.warnings = warnings;
+  refreshImportPreview();
+}
+
+function confirmImport(){
+  const tab = importState.tab;
+  const groups = importState.skipSuspicious
+    ? importState.parsed.filter(g => !g.suspicious)
+    : importState.parsed;
+  if(!groups.length) return;
+
+  // Wipe existing rows for that tab and replace with imported data
+  // Use compact mode when > 30 SKUs to keep the page fast
+  const useCompact = groups.length > 30;
+
+  // Clear existing rows
+  const rowContainer = document.getElementById('rows-' + tab);
+  rowContainer.innerHTML = '';
+
+  if(useCompact){
+    // Don't render individual rows — store data on the container & show summary card
+    rowContainer.dataset.bulkData = JSON.stringify(groups.map(g => ({
+      sku: g.sku,
+      items: g.items
+    })));
+    rowContainer.dataset.matches = JSON.stringify(importState.matches);
+    rowContainer.dataset.defType = importState.defType;
+    showCompactSummary(tab, groups);
+  } else {
+    // Hide compact, render rows normally
+    hideCompactSummary(tab);
+    groups.forEach(g => {
+      const items = g.items.join('\n');
+      if(tab === 'manual') addManualRow(g.sku, items, importState.matches.slice(), '', true);
+      else if(tab === 'auto') addAutoRow(g.sku, '', true);
+      else if(tab === 'sb') addSbRow(g.sku, items, importState.matches.slice(), '', '', '', '', true);
+      else if(tab === 'sd') addSdRow(g.sku, items, '', true);
+      else if(tab === 'def') addDefRow(g.sku, items, importState.defType, '', '', true);
+      else if(tab === 'sp-manual-pt') addSpManualPtRow(g.sku, items, '', '', true);
+      else if(tab === 'sb-pt') addSbPtRow(g.sku, items, '', '', '', '', '', true);
+    });
+  }
+  save();
+  updatePreview(tab);
+  closeImport();
+  setStatus(tab, `✓ Imported ${groups.length} SKUs`, 'ok');
+}
+
+function showCompactSummary(tab, groups){
+  const editArea = document.getElementById(tab + '-edit-area');
+  const compact = document.getElementById('compact-' + tab);
+  if(editArea) editArea.style.display = 'none';
+  if(!compact) return;
+
+  let totalItems = 0;
+  groups.forEach(g => totalItems += g.items.length);
+  const cfg = TAB_LABELS[tab];
+
+  compact.style.display = 'block';
+  compact.innerHTML = `
+    <div class="compact-summary">
+      <h3>
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        Bulk-imported data loaded
+      </h3>
+      <div class="compact-stats">
+        <div><div class="compact-stat-num">${groups.length.toLocaleString()}</div><div class="compact-stat-lbl">SKUs</div></div>
+        ${tab !== 'auto' ? `<div><div class="compact-stat-num">${totalItems.toLocaleString()}</div><div class="compact-stat-lbl">${cfg.items}</div></div>` : ''}
+        ${cfg.needMatch ? `<div><div class="compact-stat-num" style="font-size:18px">${importState.matches.join(' · ')}</div><div class="compact-stat-lbl">Match types</div></div>` : ''}
+        ${cfg.needDef ? `<div><div class="compact-stat-num" style="font-size:18px">${importState.defType}</div><div class="compact-stat-lbl">Defense type</div></div>` : ''}
+      </div>
+      <div class="compact-actions">
+        <button class="bulk-btn" onclick="toggleBrowse('${tab}')">Browse SKUs</button>
+        <button class="bulk-btn" onclick="openImport('${tab}')">Re-import</button>
+        <button class="bulk-btn" onclick="exitCompactMode('${tab}')">Switch to edit mode</button>
+        <button class="bulk-btn danger" onclick="clearTab('${tab}')">Clear all</button>
+      </div>
+      <div class="compact-browse" id="browse-${tab}">
+        ${groups.slice(0,100).map(g => `<div class="browse-line"><code>${esc(g.sku)}</code><span>${tab==='auto'?'1 auto campaign':g.items.length+' '+cfg.items.toLowerCase()}</span></div>`).join('')}
+        ${groups.length > 100 ? `<div class="browse-line" style="font-style:italic">…and ${(groups.length-100).toLocaleString()} more</div>` : ''}
+      </div>
+    </div>`;
+}
+
+function hideCompactSummary(tab){
+  const editArea = document.getElementById(tab + '-edit-area');
+  const compact = document.getElementById('compact-' + tab);
+  if(editArea) editArea.style.display = '';
+  if(compact){ compact.style.display = 'none'; compact.innerHTML = ''; }
+  // Clear bulk data on the row container
+  const rowContainer = document.getElementById('rows-' + tab);
+  if(rowContainer){
+    delete rowContainer.dataset.bulkData;
+    delete rowContainer.dataset.matches;
+    delete rowContainer.dataset.defType;
+  }
+}
+
+function toggleBrowse(tab){
+  const el = document.getElementById('browse-' + tab);
+  if(el) el.classList.toggle('show');
+}
+
+function exitCompactMode(tab){
+  // Pull bulk data back into individual rows
+  const rowContainer = document.getElementById('rows-' + tab);
+  const raw = rowContainer.dataset.bulkData;
+  if(!raw){ hideCompactSummary(tab); return; }
+  if(!confirm(`This will render all SKUs as editable rows. With many SKUs this may be slow — continue?`)) return;
+  const groups = JSON.parse(raw);
+  const matches = JSON.parse(rowContainer.dataset.matches || '["EX"]');
+  const defType = rowContainer.dataset.defType || 'KW';
+  hideCompactSummary(tab);
+  rowContainer.innerHTML = '';
+  groups.forEach(g => {
+    const items = (g.items || []).join('\n');
+    if(tab === 'manual') addManualRow(g.sku, items, matches.slice(), '', true);
+    else if(tab === 'auto') addAutoRow(g.sku, '', true);
+    else if(tab === 'sb') addSbRow(g.sku, items, matches.slice(), '', '', '', '', true);
+    else if(tab === 'sd') addSdRow(g.sku, items, '', true);
+    else if(tab === 'def') addDefRow(g.sku, items, defType, '', '', true);
+    else if(tab === 'sp-manual-pt') addSpManualPtRow(g.sku, items, '', '', true);
+    else if(tab === 'sb-pt') addSbPtRow(g.sku, items, '', '', '', '', '', true);
+  });
+  save();
+  updatePreview(tab);
+}
+
+function clearTab(tab){
+  if(!confirm(`Clear all SKUs from the ${tab.toUpperCase()} tab?`)) return;
+  document.getElementById('rows-' + tab).innerHTML = '';
+  hideCompactSummary(tab);
+  save();
+  updatePreview(tab);
+  setStatus(tab, '', '');
+}
+
+// File drop handlers
+function setupFileDrop(){
+  const drop = document.getElementById('file-drop');
+  const input = document.getElementById('file-input');
+  if(!drop || !input) return;
+  input.addEventListener('change', e => {
+    if(e.target.files.length) handleFileImport(e.target.files[0]);
+  });
+  ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
+  ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
+  drop.addEventListener('drop', e => {
+    if(e.dataTransfer.files.length) handleFileImport(e.dataTransfer.files[0]);
+  });
+  document.getElementById('paste-area').addEventListener('input', handlePasteImport);
+  // Close modal on overlay click
+  document.getElementById('import-modal').addEventListener('click', e => {
+    if(e.target.id === 'import-modal') closeImport();
+  });
+}
+
+/* ========== INIT ========== */
+const loaded = load();
+if(!loaded){
+  // Seed demo data
+  addManualRow('KLI13039',
+    '2011 nissan murano radiator\nnissan murano radiator\n2012 nissan murano radiator\n2010 nissan murano radiator\n2014 nissan murano radiator\n2013 nissan murano radiator\n2009 nissan murano radiator\n2008 nissan murano radiator\n2007 nissan murano radiator\n2015 nissan murano radiator\n2016 nissan murano radiator\n2006 nissan murano radiator',
+    ['BR','PH','EX'], '', true);
+  addManualRow('CA_KLI2423','2013 gmc sierra 1500 5.3 radiator\nradiator for 3gtp2vea1bg283210',['EX'], '', true);
+  addAutoRow('KLI13039', '', true);
+  addAutoRow('CA_KLI2423', '', true);
+  addSbRow('KLI13039','nissan murano radiator\noem nissan radiator',['EX','PH'], 'Your Brand', 'Premium radiators for your Murano', 'https://amazon.ca/stores/yourbrand', '', true);
+  addSdRow('KLI13039','B08XYZ1234\nB07ABC5678', '', true);
+  addDefRow('KLI13039','your brand name\nyour brand radiator','KW', '', '', true);
+  addDefRow('KLI13039','B0AAAAAAAA\nB0BBBBBBBB','CT', '', '2.50', true);
+  addSpManualPtRow('KLI13039','B08XYZ1234\nB07ABC5678','','', true);
+  addSbPtRow('KLI13039','B08XYZ1234\nB07ABC5678', 'Your Brand', 'Premium radiators', 'https://amazon.ca/stores/yourbrand', '', '', true);
+}
+['manual','auto','sb','sd','def','sp-manual-pt','sb-pt'].forEach(t => { updatePreview(t); renderTemplatePreview(t); });
+// Sync nav to currentTab (in case load() set it via switchTab, this re-runs for safety)
+syncNavUI(currentTab || 'manual');
+setupFileDrop();
+</script>
+</body>
+</html>
